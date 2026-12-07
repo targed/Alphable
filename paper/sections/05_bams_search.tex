@@ -1,133 +1,136 @@
 \section{Belief-Augmented Search and Hybrid PIMC Architecture}
 \label{sec:bams_search}
 
-\subsection{Asymmetric 2-Ply Nested Search Formulation}
+\subsection{Asymmetric 2-Ply Sampled-Determinization Search}
 
-To reduce the computational burden of deep unguided tree search while mitigating the strategy fusion flaw inherent in unconstrained PIMC, \algo\ implements \textbf{Belief-Augmented Monte Carlo Search (\bams)}. \bams\ evaluates candidate plays across a structured, asymmetric two-ply nested lookahead that enforces non-anticipative decision boundaries.
+To balance lookahead fidelity against tournament move-time budgets, \algo\ implements \textbf{Belief-Augmented Monte Carlo Search (\bams)}, a 2-ply sampled-determinization estimator with Common Random Numbers (CRN), belief-weighted opponent rack sampling, and neural after-state valuation.
 
-The search begins by generating candidate plays at the root game state. The compiled C move generator identifies all legal tile placements for the active rack $\rack_1$ on board $\board$, pruning down to a root candidate beam of $K = 15$ candidate moves ranked by initial static equity $\score(c_i) + \leaveval(\rack_1 \setminus c_i)$.
+The search begins at the root game state by calling \magpie's compiled C move generator to enumerate legal moves ranked by static equity $\equity_{\mathrm{stat}}(c_i) = \score(c_i) + \leaveval(\rack_1 \setminus c_i)$. Candidates are pruned to a root beam of $K = 15$ plays (\texttt{candidate\_beam=15}) within a static deficit threshold (\texttt{max\_static\_deficit}), both adaptively modulated by score differential and bag count when \texttt{dynamic\_beam} is enabled.
 
-For each surviving candidate play $c_i$, the prospective child board $\board_i = \board \oplus c_i$ is constructed to evaluate potential opponent counterplay. Rather than assuming uniform random tile draws, \bams\ draws $M$ opponent rack samples $\rack_{\opp}^{(m)} \sim b_t(\rack_{\opp})$ from the active Bayesian belief distribution. For each sampled rack, the generator produces the top $N = 24$ opponent replies $o_j \in \cA(\board_i, \rack_{\opp}^{(m)})$. The opponent's simulated response $\hat{o}_i^{(m)}$ is identified by maximizing immediate equity:
+For each surviving candidate $c_i$ producing post-move board $\board_i = \board \oplus c_i$, \bams\ draws $N = 24$ opponent rack samples $\rack_{\opp}^{(s)} \sim b_t(\rack_{\opp})$ (\texttt{num\_samples=24}) using CRN across candidates. For each sampled rack $\rack_{\opp}^{(s)}$, \magpie's \texttt{best\_reply} returns the opponent's single top-1 static-equity reply $\hat{o}_i^{(s)} \in \cA(\board_i, \rack_{\opp}^{(s)})$:
 \begin{equation}
-    \hat{o}_i^{(m)} = \arg\max_{o_j} \Big[ \score(o_j) + \leaveval(\rack_{\opp}^{(m)} \setminus o_j) \Big]
+    \hat{o}_i^{(s)} = \arg\max_{o \in \cA(\board_i, \rack_{\opp}^{(s)})} \Big[ \score(o) + \leaveval(\rack_{\opp}^{(s)} \setminus o) \Big].
 \end{equation}
-
-Conditioned on the opponent's counterplay $\hat{o}_i^{(m)}$ and our simulated bag draw,
+This yields the 2-ply after-state $s_i^{(s)} = (\board_i', \dots)$ with $\board_i' = \board_i \oplus \hat{o}_i^{(s)}$, which is evaluated in batch by the deep neural value network $\hat{V}$. In addition, for the top $K_{2\text{-ply}}$ placement candidates ($K_{2\text{-ply}} = 6, N_{2\text{-ply}} = 12$ in default \texttt{BAMSConfig}; $K_{2\text{-ply}} = 8, N_{2\text{-ply}} = 14$ in the calibrated \texttt{latest} preset) across the first $N_{2\text{-ply}}$ sampled worlds, \bams\ draws a replenishment rack $d^{(s)}$ without replacement from unseen tiles excluding $\rack_{\opp}^{(s)}$,
 \begin{equation}
-    d \sim \mathrm{Hypergeometric}(\bag \setminus \rack_{\opp}^{(m)}, |c_i|)
+    d^{(s)} \sim \mathrm{Hypergeometric}(\bag \setminus \rack_{\opp}^{(s)}, 7 - |\mathrm{leave}(c_i)|),
 \end{equation}
-the board and rack transition to child configurations $\board_i' = \board_i \oplus \hat{o}_i^{(m)}$ and $\rack_1' = (\rack_1 \setminus c_i) \cup d$. Our subsequent follow-up response $\hat{r}_i^{(m)} \in \cA(\board_i', \rack_1')$ is evaluated using the deep neural value network $\hat{V}$.
+and queries the top-1 static follow-up $\hat{r}_i^{(s)}$ on $\board_i'$ with rack $\rack_1'^{(s)} = \mathrm{leave}(c_i) \cup d^{(s)}$ to compute the mean 2-ply net exchange $\bar{E}_{2\text{-ply}}(c_i) = \frac{1}{N_{2\text{-ply}}} \sum_{s=1}^{N_{2\text{-ply}}} [\score(c_i) - \score(\hat{o}_i^{(s)}) + \equity_{\mathrm{stat}}(\hat{r}_i^{(s)})]$.
 
-The net expected return of candidate play $c_i$ is then accumulated across all sampled worlds:
+Let $\bar{O}(c_i) = \frac{1}{N}\sum_{s=1}^N \score(\hat{o}_i^{(s)})$ and $\bar{V}(c_i) = \frac{1}{N}\sum_{s=1}^N \hat{V}(s_i^{(s)})$ denote sample means, and let $\tilde{O}(c_i), \tilde{E}_{2\text{-ply}}(c_i), \tilde{V}(c_i), \tilde{\nu}(c_i)$ denote each metric centered relative to its mean across the evaluated candidate beam ($\tilde{E}_{2\text{-ply}}(c_i) = 0$ outside the 2-ply placement beam). \bams\ ranks candidates via the linear blend implemented in \texttt{alphable/search/bams.py}:
 \begin{equation}
     \label{eq:bams_equity}
-    Q_{\bams}(c_i) = \score(c_i) + \frac{1}{M} \sum_{m=1}^M \Big[ -\score(\hat{o}_i^{(m)}) + \score(\hat{r}_i^{(m)}) + \hat{V}(\board_i', \rack_1'') \Big]
+    Q_{\bams}(c_i) = w_{\mathrm{eq}}\,\equity_{\mathrm{stat}}(c_i) - w_{\opp}\,\tilde{O}(c_i) + w_{2\text{-ply}}\,\tilde{E}_{2\text{-ply}}(c_i) + w_{\mathrm{val}}\,\tilde{V}(c_i) + \lambda_{\mathrm{vol}}(\Delta)\,w_{\mathrm{vol}}\,\tilde{\nu}(c_i),
 \end{equation}
-By nesting the opponent's choice within each sampled information state rather than averaging leaf values before maximizing, \bams\ guarantees that opponent decisions remain strictly non-anticipative, directly addressing the strategy fusion error established in Theorem~\ref{thm:fusion}.
+with weights $w_{\mathrm{eq}} = 1.0$, $w_{\opp} = 0.12$, $w_{2\text{-ply}} = 0.18$, and $w_{\mathrm{val}} = 4.5$ (and $w_{\mathrm{vol}} = 0.4$ in \texttt{latest}, $1.0$ in default \texttt{BAMSConfig}, $0.0$ in \texttt{5-frontiers}). By coupling CRN sampling with centered beam-relative opponent counterplay and neural after-state valuation, \bams\ mitigates single-ply blind spots without claiming exact non-anticipative POMDP optimality (cf.\ Theorem~\ref{thm:fusion}).
 
-\subsection{Bayesian Negative-Evidence Opponent Belief Tracking}
+\subsection{Rule-Based Bayesian Negative-Evidence Opponent Belief Tracking}
 
-Standard Scrabble engines assume that unplayed opponent tiles are distributed uniformly across all unseen tiles $U = \bag \cup \rack_2$:
+Standard Scrabble engines sample opponent racks uniformly from the unseen tiles $U = \bag \cup \rack_2$:
 \begin{equation}
-    \rack_2 \sim \mathrm{Hypergeometric}(U, 7)
+    \rack_2 \sim \mathrm{Hypergeometric}(U, 7).
 \end{equation}
-In tournament play, however, unplayed tiles provide rich behavioral evidence. When an open bingo lane yielding $\ge 60$ points exists on the board and the opponent plays a modest 14-point play elsewhere, the hypothesis that the opponent holds power bingo tiles (such as blanks or an `S') becomes highly improbable.
+In tournament play, however, unplayed tiles provide behavioral cues: when an opponent passes, exchanges, or settles for a low-scoring play despite an open high-scoring hook, power tiles such as blanks (\texttt{?}) or \texttt{S} are less likely to be on their rack.
 
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}[
-    tile/.style={rectangle, draw=black!80, fill=yellow!20, minimum size=0.62cm, inner sep=0pt, font=\scriptsize\bfseries, align=center},
-    emptycell/.style={rectangle, draw=gray!40, fill=gray!5, minimum size=0.62cm, inner sep=0pt},
-    premium/.style={rectangle, draw=red!60!black, fill=red!20, minimum size=0.62cm, inner sep=0pt, font=\tiny\bfseries, align=center},
-    tws/.style={rectangle, draw=red!80!black, fill=red!35, minimum size=0.62cm, inner sep=0pt, font=\tiny\bfseries, align=center},
-    callout/.style={rectangle, draw=blue!70!black, fill=blue!8, rounded corners=3pt, inner sep=6pt, font=\footnotesize, text width=5.2cm, align=left}
+    tile/.style={rectangle, draw=black!80, fill=yellow!20, minimum size=0.60cm, inner sep=0pt, font=\scriptsize\bfseries, align=center},
+    emptycell/.style={rectangle, draw=gray!40, fill=gray!5, minimum size=0.60cm, inner sep=0pt},
+    premium/.style={rectangle, draw=red!60!black, fill=red!20, minimum size=0.60cm, inner sep=0pt, font=\tiny\bfseries, align=center},
+    tws/.style={rectangle, draw=red!80!black, fill=red!35, minimum size=0.60cm, inner sep=0pt, font=\tiny\bfseries, align=center},
+    callout/.style={rectangle, draw=blue!70!black, fill=blue!8, rounded corners=3pt, inner sep=6pt, font=\footnotesize, text width=5.4cm, align=left}
 ]
 
-% Grid coordinates for board excerpt (7 columns x 5 rows)
-\foreach \c in {1,...,7} {
+% Grid coordinates for board excerpt (8 columns x 5 rows)
+\foreach \c in {1,...,8} {
     \foreach \r in {1,...,5} {
-        \node[emptycell] at (\c*0.64, -\r*0.64) {};
+        \node[emptycell] at (\c*0.62, -\r*0.62) {};
     }
 }
 
-% Place Triple Word Score at (7, 1)
-\node[tws] at (7*0.64, -1*0.64) {TWS};
+% Place Triple Word Score at (8, 1)
+\node[tws] at (8*0.62, -1*0.62) {TWS};
 
-% Word on row 1: T R A I N E [ ] (reaching TWS)
-\node[tile] at (1*0.64, -1*0.64) {T\raisebox{-0.15ex}{\tiny 1}};
-\node[tile] at (2*0.64, -1*0.64) {R\raisebox{-0.15ex}{\tiny 1}};
-\node[tile] at (3*0.64, -1*0.64) {A\raisebox{-0.15ex}{\tiny 1}};
-\node[tile] at (4*0.64, -1*0.64) {I\raisebox{-0.15ex}{\tiny 1}};
-\node[tile] at (5*0.64, -1*0.64) {N\raisebox{-0.15ex}{\tiny 1}};
-\node[tile] at (6*0.64, -1*0.64) {E\raisebox{-0.15ex}{\tiny 1}};
-\node[premium] at (7*0.64, -1*0.64) {+S\\{\tiny 64p}};
+% Word on row 1: T R A I N E E [+S] (reaching TWS at col 8 -> TRAINEES)
+\node[tile] at (1*0.62, -1*0.62) {T\raisebox{-0.15ex}{\tiny 1}};
+\node[tile] at (2*0.62, -1*0.62) {R\raisebox{-0.15ex}{\tiny 1}};
+\node[tile] at (3*0.62, -1*0.62) {A\raisebox{-0.15ex}{\tiny 1}};
+\node[tile] at (4*0.62, -1*0.62) {I\raisebox{-0.15ex}{\tiny 1}};
+\node[tile] at (5*0.62, -1*0.62) {N\raisebox{-0.15ex}{\tiny 1}};
+\node[tile] at (6*0.62, -1*0.62) {E\raisebox{-0.15ex}{\tiny 1}};
+\node[tile] at (7*0.62, -1*0.62) {E\raisebox{-0.15ex}{\tiny 1}};
+\node[premium] at (8*0.62, -1*0.62) {+S\\{\tiny TWS}};
 
 % Opponent's actual move played elsewhere on row 4: J A M (14 pts)
-\node[tile, fill=orange!25] at (2*0.64, -4*0.64) {J\raisebox{-0.15ex}{\tiny 8}};
-\node[tile, fill=orange!25] at (3*0.64, -4*0.64) {A\raisebox{-0.15ex}{\tiny 1}};
-\node[tile, fill=orange!25] at (4*0.64, -4*0.64) {M\raisebox{-0.15ex}{\tiny 3}};
+\node[tile, fill=orange!25] at (2*0.62, -4*0.62) {J\raisebox{-0.15ex}{\tiny 8}};
+\node[tile, fill=orange!25] at (3*0.62, -4*0.62) {A\raisebox{-0.15ex}{\tiny 1}};
+\node[tile, fill=orange!25] at (4*0.62, -4*0.62) {M\raisebox{-0.15ex}{\tiny 3}};
 
 % Callout arrow and box
-\draw[-{Stealth[scale=1.0]}, thick, red!80!black] (7*0.64+0.4, -1*0.64) -- (6.5, -0.5) 
+\draw[-{Stealth[scale=1.0]}, thick, red!80!black] (8*0.62+0.35, -1*0.62) -- (6.3, -0.5)
     node[right, callout, draw=red!70!black, fill=red!5] {
-        \textbf{Unplayed Bingo Hook (Row 1):}\\
-        $\mathrm{TRAINEES}$ onto TWS scores 64 pts.\\
-        Available with any rack holding `S' or `?'.
+        \textbf{Open 1-Tile Hook (Row 1):}\\
+        $\mathrm{TRAINEE} + \mathrm{S} \to \mathrm{TRAINEES}$ onto TWS\\
+        ($\ge 38$-pt play if holding \texttt{S} or \texttt{?}).
     };
 
-\draw[-{Stealth[scale=1.0]}, thick, orange!80!black] (4*0.64+0.4, -4*0.64) -- (6.5, -2.7) 
+\draw[-{Stealth[scale=1.0]}, thick, orange!80!black] (4*0.62+0.35, -4*0.62) -- (6.3, -2.65)
     node[right, callout, draw=orange!70!black, fill=orange!5] {
         \textbf{Observed Play (Row 4):}\\
-        $\mathrm{JAM}$ played for only 14 pts.\\
-        Forfeited margin: $\Delta_{\mathrm{forf}} = 50\text{ pts}$.\\
-        $\Prob(\text{holds } \{\text{S}, ?\}) \propto e^{-50/12.5} \approx 0.018$.
+        $\mathrm{JAM}$ scores $14\text{ pts}$ ($< 25$ pts, $k=3$).\\
+        Blank weight: $w(\texttt{?}) \leftarrow \max(0.08, 0.40\,w(\texttt{?}))$.\\
+        With \texttt{state\_before}, missed $\ge 38$-pt power tiles\\
+        $\{\texttt{?,Z,Q,X,J,S}\}$ decay $\times 0.35$ (floor $0.10$),\\
+        then regress $\frac{4}{7}w_{\mathrm{old}} + \frac{3}{7}$.
     };
 
 \end{tikzpicture}
-\caption{Tactical board scenario illustrating Bayesian negative evidence. Rather than playing the open $64$-point bingo extension on Row 1, the opponent plays a modest $14$-point play ($\mathrm{JAM}$) on Row 4. \algo\ infers that the opponent almost certainly lacks `S' or blank tiles ($\Prob \approx 0.018$), eliminating ghost threats and permitting aggressive exploitation of the open lane.}
+\caption{Tactical illustration of rule-based negative-evidence tracking (\texttt{OpponentTracker}). Playing a low-scoring $14$-point move ($\mathrm{JAM}$, $k=3$ tiles) triggers multiplicative blank decay ($\times 0.40$, floor $0.08$), and when \texttt{state\_before} and the move generator are supplied, missed $\ge 38$-point plays such as the 1-tile $\mathrm{TRAINEES}$ hook decay unplayed power tiles by $\times 0.35$ (floor $0.10$) before bag replenishment regression toward $1.0$. In tournament matches (\texttt{eval.py}), \texttt{state\_before=None} is passed to prevent hidden-rack leakage.}
 \label{fig:negative_evidence}
 \end{figure}
 
-As illustrated in Figure~\ref{fig:negative_evidence}, \algo\ updates its posterior belief distribution over opponent racks after each observed turn:
-\begin{equation}
-    b_{t+1}(\rack_2) \propto b_t(\rack_2) \cdot \Prob(a_{\opp} \mid \board_t, \rack_2)
-\end{equation}
-We formulate the likelihood function $\Prob(a_{\opp} \mid \board_t, \rack_2)$ through negative evidence:
-\begin{equation}
-    \Prob(a_{\opp} \mid \board_t, \rack_2) = \begin{cases}
-        1.0 & \text{if } a_{\opp} = a^*, \\
-        \exp(-\Delta_{\mathrm{forf}} / T) & \text{otherwise}
-    \end{cases}
-\end{equation}
-where $\Delta_{\mathrm{forf}} = \score(a^*) - \score(a_{\opp})$ represents the forfeited point spread and $T = 12.5$ is an empirically calibrated behavioral temperature. This formulation eliminates ``ghost threats'': when an opponent holds unbalanced vowel racks or lacks blank tiles, \algo\ recognizes the constraint and exploits open scoring lanes without defensive hesitation.
+As illustrated in Figure~\ref{fig:negative_evidence}, standalone \bams\ maintains per-tile posterior likelihood weights $w(\ell) \in (0, 1]$ (initialized to $1.0$ for $\mathrm{A}\text{--}\mathrm{Z}$ and \texttt{?}) in \texttt{OpponentTracker} (\texttt{belief\_net.py}) via multiplicative decay rules:
+\begin{itemize}
+    \item \textbf{Exchange:} $w(\texttt{?}) \leftarrow \max(0.05,\, 0.15\,w(\texttt{?}))$ and $w(\texttt{S}) \leftarrow \max(0.10,\, 0.25\,w(\texttt{S}))$.
+    \item \textbf{Pass:} $w(\texttt{?}) \leftarrow \max(0.05,\, 0.10\,w(\texttt{?}))$ and $w(\texttt{S}) \leftarrow \max(0.05,\, 0.15\,w(\texttt{S}))$.
+    \item \textbf{Low-scoring placement ($\score(a_{\opp}) < 25$):} $w(\texttt{?}) \leftarrow \max(0.08,\, 0.40\,w(\texttt{?}))$. If \texttt{state\_before} and \texttt{engine} are supplied, the top $10$ pre-move candidates are checked and any unplayed tile $\ell \in \{\texttt{?}, \texttt{Z}, \texttt{Q}, \texttt{X}, \texttt{J}, \texttt{S}\}$ appearing in a missed $\ge 38$-point play is decayed via $w(\ell) \leftarrow \max(0.10,\, 0.35\,w(\ell))$. Conversely, a play scoring $\ge 50$ resets $w(\texttt{?}) = w(\texttt{S}) = 1.0$.
+    \item \textbf{Bag replenishment:} After consuming $k$ tiles (retaining $7-k$ tiles and drawing $k$ fresh tiles with prior weight $1.0$), every tile weight regresses linearly toward $1.0$:
+    \begin{equation}
+        w_{\mathrm{new}}(\ell) = \frac{7 - k}{7}\,w_{\mathrm{old}}(\ell) + \frac{k}{7}\cdot 1.0.
+    \end{equation}
+\end{itemize}
+Two implementation constraints are important for interpreting experimental results. First, during tournament evaluation (\texttt{alphable/platform/eval.py}), \texttt{record\_opponent\_move} intentionally passes \texttt{state\_before=None} so that no prior state holding hidden opponent information leaks across turns; consequently, only the pass, exchange, and $< 25$-point blank-decay rules are active in benchmark matches. Second, \textbf{Hybrid PIMC does not use the belief tracker}: \texttt{\_notify\_opponent\_move} skips \texttt{hybrid\_pimc=True} policies, and \magpie's native simulator draws unseen tiles uniformly.
 
 \subsection{Volatility-Conditioned Margin Control}
 
-Point differential $\Delta = S_1 - S_2$ alters risk preferences in competitive Scrabble. Holding a 60-point lead in the midgame warrants board closure and variance reduction, whereas trailing by 60 points favors volatile, wide-open board play to create mutual bingo opportunities.
+Point differential $\Delta = S_1 - S_2$ alters risk preferences in competitive Scrabble. Holding a substantial lead warrants board closure to limit opponent comeback lanes, whereas trailing favors open, high-scoring board topologies.
 
-\algo\ dynamically adjusts candidate move scores using a continuous volatility penalty:
+Rather than computing outcome variance across rollouts, \algo\ measures the topological openness of the post-move board $\board_i$ directly via \texttt{compute\_board\_volatility}:
+\begin{equation}
+    \nu(\board_i) = 1.5\,N_{\mathrm{TW}}(\board_i) + 0.5\,N_{\mathrm{DW}}(\board_i) + 0.2\,N_{\mathrm{vowel}}(\board_i),
+\end{equation}
+where $N_{\mathrm{TW}}$ and $N_{\mathrm{DW}}$ count unoccupied Triple-Word and Double-Word squares whose row or column contains at least one placed tile, and $N_{\mathrm{vowel}}$ counts placed vowels adjacent (4-connected) to at least one empty cell. A continuous risk parameter $\lambda_{\mathrm{vol}}(\Delta)$ saturates at $\Delta = \pm 80$:
 \begin{equation}
     \label{eq:volatility}
-    \mathrm{Score}_{\mathrm{adj}}(c_i) = Q(c_i) - \lambda(\Delta) \cdot \Var_{\omega}[\score(\hat{o}_i)]
+    \lambda_{\mathrm{vol}}(\Delta) = -0.15 \cdot \mathrm{clamp}\!\left(\frac{\Delta}{40.0},\, -2.0,\, +2.0\right),
 \end{equation}
-where the risk parameter $\lambda(\Delta)$ varies continuously as a function of match margin:
-\begin{equation}
-    \lambda(\Delta) = \mathrm{clamp}\left(0.15 + \frac{\Delta}{100.0}, -0.30, +0.60\right)
-\end{equation}
-When leading ($\Delta > 0$), $\lambda$ is positive, penalizing plays that expose high opponent response variance. When trailing ($\Delta < 0$), $\lambda$ becomes negative, actively rewarding high-variance plays that widen opponent branching and reopen locked board topologies.
+contributing $\lambda_{\mathrm{vol}}(\Delta)\,w_{\mathrm{vol}}\,\tilde{\nu}(c_i)$ to candidate score, where $\tilde{\nu}(c_i) = \nu(\board_i) - \mu_{\mathrm{vol}}$ is centered against the beam mean and $w_{\mathrm{vol}} = 0.4$ in the calibrated \texttt{latest} and \texttt{hybrid-pimc} presets. When leading ($\Delta > 0$), $\lambda_{\mathrm{vol}} < 0$ penalizes moves that leave above-average premium hooks open; when trailing ($\Delta < 0$), $\lambda_{\mathrm{vol}} > 0$ rewards open, volatile boards.
 
 \subsection{The Hybrid PIMC Engine: Fusing Simulation with Neural Re-Ranking}
 \label{sec:hybrid_pimc}
 
-While two-ply \bams\ addresses strategy fusion in immediate tactical decisions, our empirical audit (\S\ref{sec:critical_audit}) revealed that deep midgame play benefits substantially from large-sample rollout lookahead. At $\sim 98,000$ rollouts per second, compiled C simulation can explore hundreds of stochastic bag draw trajectories within standard tournament move time limits.
+While 2-ply \bams\ captures immediate counterplay, our empirical audit (\S\ref{sec:critical_audit}) revealed that deep midgame play benefits substantially from multi-ply simulation lookahead in native C ($\sim 98,000$ rollouts per second).
 
-To combine the strengths of both paradigms, we developed the \textbf{\algo\ Hybrid PIMC Engine}. The hybrid pipeline operates in four coordinated stages. First, the native C WoadWage DAG move generator produces candidate plays with static scores and KLV2 leave values, optionally augmented by Positional Adjustment Terms (\texttt{-pat CSW24}). Next, the compiled simulation engine executes hundreds of determinized rollouts in native C across a beam of $K_{\mathrm{sim}} = 12$ candidates, producing an empirical expected simulation equity $Q_{\mathrm{PIMC}}(c_i)$ for each candidate play.
-
-For the top candidate beam, the spatial board tensor $\mathbf{X}_{\mathrm{board}} \oplus c_i$ and leave rack tokens are evaluated by the deep neural value network $\hat{V}_{\mathrm{net}}$. The composite valuation is computed as:
-\begin{equation}
-    \label{eq:hybrid_formula}
-    Q_{\mathrm{hybrid}}(c_i) = Q_{\mathrm{PIMC}}(c_i) + \alpha \cdot \hat{V}_{\mathrm{net}}(s \oplus c_i) - \lambda(\Delta) \cdot \Var_{\omega}[\score(\hat{o}_i)]
-\end{equation}
-where $\alpha = 0.35$ balances asymptotic simulation depth with learned spatial-rack synergy. Finally, when the tile bag reaches zero ($|\bag| = 0$), the engine hands off execution directly to the exact minimax alpha-beta solver (\S\ref{sec:late_game}).
-
-This hybrid architecture preserves the raw tactical speed of compiled C simulation while applying deep neural evaluation to select between strategically distinct plays with comparable immediate equity.
+To combine both paradigms, we developed the \textbf{\algo\ Hybrid PIMC Engine}, implemented in \texttt{bams.py} (\texttt{select\_move\_hybrid\_pimc}) and configured via \texttt{hybrid-pimc} in \texttt{policies.py}. The pipeline operates in four stages without opponent belief tracking:
+\begin{enumerate}
+    \item \textbf{Candidate Generation:} \magpie's native C KWG/GADDAG move generator (with optional WMP and Positional Adjustment Terms \texttt{-pat CSW24}) generates the top $8$ candidates (\texttt{max\_candidates=8}). When $|\bag| = 0$, the engine delegates immediately to \magpie's exact alpha-beta endgame solver (\S\ref{sec:late_game}).
+    \item \textbf{Native C Rollouts:} \magpie's simulator (\texttt{simulate\_candidates}) runs $35$ Monte Carlo iterations per candidate (\texttt{sim\_iterations=35}), producing empirical simulated equity $\mathrm{sim\_equity}(c_i)$ and win probability $p_{\mathrm{win}}(c_i)$.
+    \item \textbf{Neural Value Evaluation:} For the top $4$ simulated contenders (\texttt{top\_sim = sim\_results[:4]}), the post-move state $s_i = \mathrm{apply\_move}(c_i)$ is encoded into a $32$-channel spatial board tensor via \texttt{to\_board\_tensor()} and a $64$-dimensional state vector via \texttt{to\_state\_vector()}, and scored by $\hat{V}_{\mathrm{net}}$.
+    \item \textbf{Centered Composite Re-Ranking:} Each of the top $4$ candidates is re-ranked by centering win probability ($\Delta p_{\mathrm{win}}$), neural value ($\Delta \hat{V}_{\mathrm{net}}$), and topological volatility ($\Delta \nu$) around the top-$4$ beam means:
+    \begin{equation}
+        \label{eq:hybrid_formula}
+        Q_{\mathrm{hybrid}}(c_i) = 1.0 \cdot \mathrm{sim\_equity}(c_i) + 8.0 \cdot \Delta p_{\mathrm{win}}(c_i) + 3.0 \cdot \Delta \hat{V}_{\mathrm{net}}(c_i) + \lambda_{\mathrm{vol}}(\Delta) \cdot 0.4 \cdot \Delta \nu(c_i).
+    \end{equation}
+\end{enumerate}
+This hybrid architecture preserves the multi-turn lookahead of compiled C simulation while using the ResNet-18 cross-attention value network and topological volatility control to break ties among top tactical contenders.

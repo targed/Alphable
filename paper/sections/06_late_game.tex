@@ -3,11 +3,17 @@
 
 The transition from open midgame play to the late game is marked by a fundamental phase change in information structure. As the tile bag empties, the space of unseen letters shrinks to zero, and the game transitions from a stochastic POMDP into a deterministic, perfect-information combinatorial game. \algo\ implements specialized algorithmic modules to exploit this transition.
 
-\subsection{Pre-Endgame Bag Parity and Tile Sticking}
+\subsection{Pre-Endgame Tempo and Pool-Hazard Sticking}
 
-When the tile bag contains between $1$ and $14$ tiles ($1 \le |\bag| \le 14$), strategic play is governed by bag parity and tile tracking. In this phase, the player who empties the final tiles of the bag frequently incurs a positional disadvantage: the opponent subsequently holds full knowledge of the private rack without having to draw unknown tiles. To control this tempo, \algo\ employs tile sticking logic. Using exact tile accounting, the engine evaluates candidate plays by their consumed tile length $|c_i| = \mathrm{len}(c_i.\mathrm{tiles\_played})$. By selecting valid plays that leave an odd number of tiles in the bag, \algo\ forces the opponent into taking the final draw.
+When the tile bag reaches $1 \le |\bag| \le 5$ (\texttt{use\_pre\_endgame=True} in \texttt{alphable/search/bams.py}), \bams\ invokes a pre-endgame equity adjustment (\texttt{\_evaluate\_pre\_endgame}) before Monte Carlo rollout evaluation. (Note that tournament telemetry in \texttt{alphable/platform/eval.py} groups $1 \le |\bag| \le 14$ into the \texttt{pre\_endgame} reporting bucket for aggregate phase breakdowns, whereas the algorithmic adjustment activates specifically at $1 \le |\bag| \le 5$.)
 
-Furthermore, if the unseen tile pool contains cumbersome high-point consonants ($Q, Z, X$) or heavy vowel surpluses, \algo\ prioritizes defensive plays that restrict open vowel hooks. This deliberately strands the opponent with unplayable tiles, extracting severe unplayed tile penalties at game conclusion.
+For each tile $t$ in the unseen pool $U$, the heuristic assigns a pool-hazard score $h(t)$: blanks (\texttt{?}) score $+4.0$ and \texttt{S} scores $+2.0$; \texttt{Q} scores $-3.5$ if a \texttt{U} is present on the board or candidate leave and $-7.5$ otherwise; \texttt{Z}, \texttt{J}, \texttt{X} score $-2.5$; and \texttt{V}, \texttt{W} score $-2.0$. Summing over $U$ yields total pool hazard $H_{\mathrm{pool}} = \sum_{t \in U} h(t)$ and mean hazard $\bar{h} = H_{\mathrm{pool}} / \max(1, |U|)$. Let $k = \mathrm{get\_tiles\_played}$ and $\mathrm{bag\_rem} = |\bag| - k$. Candidate static equity receives an additive adjustment $\Delta_{\mathrm{pre}}$:
+\begin{itemize}
+    \item \textbf{Bag-emptying ($k \ge |\bag|$):} Awards a $+2.0$ tempo bonus for freezing the opponent with their current rack and transitioning into exact endgame play, plus $(d / |U|) H_{\mathrm{pool}}$ weighted by the player's draw $d = \min(|\bag|, 7 - |\mathrm{leave}|)$.
+    \item \textbf{One-tile sticking ($\mathrm{bag\_rem} = 1$):} Applies $-1.5\,\bar{h}$, rewarding plays that force the opponent to draw from a hazardous pool ($\bar{h} < 0$) while penalizing plays that concede a valuable tile ($\bar{h} > 0$).
+    \item \textbf{Remaining bag ($\mathrm{bag\_rem} \ge 2$):} Applies $-0.5\,(\mathrm{bag\_rem} / |U|) H_{\mathrm{pool}}$.
+    \item \textbf{Short-leave bonus:} Adds $+0.8$ whenever $|\mathrm{leave}| \le 2$, favoring low-tile leaves approaching bag depletion.
+\end{itemize}
 
 \subsection{Exact Alpha-Beta Minimax Endgame Solver}
 

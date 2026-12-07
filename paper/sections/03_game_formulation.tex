@@ -15,31 +15,31 @@ The agent's observation is therefore given by the information set $o_1(s) = (\bo
 \end{equation}
 This draw yields the successor bag $\bag' = \bag \setminus d$ and updated rack $\rack_1' = (\rack_1 \setminus k) \cup d$.
 
-\subsection{The Strategy Fusion Flaw in Classical PIMC}
+\subsection{Strategy Fusion in Classical PIMC vs.\ Static-Greedy Rollouts}
 
-Traditional tournament engines evaluate candidate plays using Perfect Information Monte Carlo (PIMC). Under PIMC, the search algorithm samples $K$ determinized opponent racks, $\rack_2^{(k)} \sim \mathrm{Uniform}(U, 7)$, and simulates play forward assuming perfect information.
+Traditional tournament engines often evaluate candidate plays using Perfect Information Monte Carlo (PIMC), sampling $K$ determinized opponent racks $\rack_2^{(k)} \sim \mathrm{Uniform}(U, 7)$ and simulating play forward under a sampled completion $\omega = (\rack_2, \bag)$ drawn from belief distribution $\cB$.
 
-Let $\omega = (\rack_2, \bag)$ denote an unobserved environmental sample drawn from belief distribution $\cB$. In true imperfect-information play, the optimal non-clairvoyant value of a candidate play $a_1$ requires choosing follow-up responses that maximize expected return over the unresolved information set:
-\begin{equation}
-    \label{eq:true_iig_val}
-    V^*(a_1) = \E_{\omega \sim \cB} \left[ \min_{o_1 \in \cA(\board \oplus a_1, \rack_2)} \max_{a_2 \in \cA(\board \oplus a_1 \oplus o_1, \rack_1')} Q(s'') \right]
-\end{equation}
-In contrast, PIMC solves a determinized perfect-information game separately for each sampled instance $\omega$:
+In classical minimax or expectimax determinized PIMC \citep{frank1998search, long2010understanding}, each sampled world $\omega$ is evaluated as a separate perfect-information game in which future decisions can depend on $\omega$:
 \begin{equation}
     \label{eq:pimc_val}
-    V_{\mathrm{PIMC}}(a_1) = \E_{\omega \sim \cB} \left[ \min_{o_1} Q(s, a_1, o_1, \omega) \right]
+    V_{\mathrm{PIMC}}(a_1) = \E_{\omega \sim \cB} \left[ \min_{o_1 \in \cA(\board \oplus a_1, \rack_2)} \max_{a_2 \in \cA(\board \oplus a_1 \oplus o_1, \rack_1')} Q(s, a_1, o_1, a_2, \omega) \right].
+\end{equation}
+In true imperfect-information play, however, any follow-up policy $\pi_2 \in \Pi_{\mathrm{non\text{-}ant}}$ must be non-anticipative: after observing only the opponent's reply $o_1$ and replenishment draw $d$, the player cannot condition $a_2$ on the still-hidden components of $\omega$:
+\begin{equation}
+    \label{eq:true_iig_val}
+    V^*(a_1) = \E_{\omega \sim \cB} \left[ \min_{o_1 \in \cA(\board \oplus a_1, \rack_2)} \max_{a_2 \in \cA(\board \oplus a_1 \oplus o_1, \rack_1')} \E_{\omega' \sim \cB(\cdot \mid o_1, d)} \big[ Q(s, a_1, o_1, a_2, \omega') \big] \right].
 \end{equation}
 
-By Jensen's inequality and the minimax theorem, interchanging the expectation operator $\E_\omega$ and the player's subsequent decision operator $\max_{a_2}$ induces the strategy fusion flaw \citep{sokota2026scalable}.
+By Jensen's inequality for the convex $\max$ operator ($\E[\max] \ge \max\E$), interchanging the expectation $\E_\omega$ and the player's subsequent maximization $\max_{a_2}$ induces the classical \emph{strategy fusion} (non-locality) bias \citep{frank1998search, long2010understanding}.
 
-\begin{theorem}[Strategy Fusion in Determinized Evaluation]
+\begin{theorem}[Jensen's Inequality in Determinized Maximization]
 \label{thm:fusion}
-Let $\omega \in \Omega$ denote the hidden game state drawn from belief distribution $\cB$. For any candidate play $a_1$ and subsequent player response set $\cA_2$, interchanging the expectation and maximization operators induces a non-negative clairvoyance bias:
+Let $\omega \in \Omega$ denote a hidden state completion drawn from belief distribution $\cB$. For any candidate play $a_1$ and subsequent player response set $\cA_2$, interchanging expectation and maximization yields a non-negative optimistic bias:
 \begin{equation}
     \label{eq:strategy_fusion}
-    \E_{\omega \sim \cB} \left[ \max_{a_2 \in \cA_2} V(a_1, a_2, \omega) \right] \ge \max_{a_2 \in \cA_2} \E_{\omega \sim \cB} \left[ V(a_1, a_2, \omega) \right]
+    \E_{\omega \sim \cB} \left[ \max_{a_2 \in \cA_2} V(a_1, a_2, \omega) \right] \ge \max_{a_2 \in \cA_2} \E_{\omega \sim \cB} \left[ V(a_1, a_2, \omega) \right].
 \end{equation}
 Equality holds if and only if there exists a single action $a_2^* \in \cA_2$ that simultaneously maximizes $V(a_1, a_2, \omega)$ for all $\omega \in \mathrm{supp}(\cB)$.
 \end{theorem}
 
-In competitive Scrabble, strategy fusion systematically degrades decision quality. In determinized PIMC rollouts, the simulated agent chooses its second-ply follow-up move with clairvoyant knowledge of the opponent's exact private tiles. As a consequence, PIMC engines overestimate the defensive utility of speculative blocking moves that neutralize specific opponent bingos, while underestimating robust, flexible plays that score well across the true distribution of hidden racks. \algo\ avoids this pathology by coupling dynamic Bayesian belief tracking with belief-consistent value evaluation.
+It is important to distinguish classical minimax PIMC from the rollout policy actually implemented in \magpie. In \texttt{vendor/magpie/src/impl/random\_variable.c} (\texttt{sim\_rollout}, line~561), \magpie's simulator calls \texttt{get\_top\_equity\_move} using only the active player's own rack at each ply. Because each turn selects a static-greedy 1-ply move without minimax search over the opponent's hidden tiles, \magpie\ rollouts do not perform clairvoyant minimax lookahead, even though each trajectory samples a concrete opponent rack and bag order. Conversely, full determinized tree search would suffer from strategy fusion by overvaluing speculative blocks tailored to specific sampled racks \citep{frank1998search, long2010understanding}. \algo's \bams\ module acts as a 2-ply sampled-determinization estimator combining Common Random Numbers (CRN), belief-weighted opponent rack sampling, and neural after-state valuation $\hat{V}$ rather than claiming non-anticipative optimality.
