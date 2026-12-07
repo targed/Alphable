@@ -1,29 +1,69 @@
 # Alphable: Championship-Caliber Scrabble AI
 
-[![CI Tests](https://img.shields.io/badge/tests-196%20passed-brightgreen.svg)](tests/)
+[![CI Tests](https://img.shields.io/badge/tests-208%20passed-brightgreen.svg)](tests/)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Python: 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 [![Paper PDF](https://img.shields.io/badge/paper-PDF%20Preprint-b31b1b.svg)](paper/alphable_v4.pdf)
 [![Reproduce Benchmarks](https://img.shields.io/badge/benchmarks-10k%20verified-purple.svg)](scripts/reproduce_benchmarks.sh)
 
-**Alphable** is a tournament-caliber, open-source artificial intelligence engine for Scrabble. It unifies high-throughput C GADDAG move generation ([MAGPIE](https://github.com/jvc56/MAGPIE)) with a deep cross-attention value network (ResNet-18 spatial board backbone cross-attended with 7-tile rack token queries), Bayesian negative-evidence opponent rack belief tracking, and **Belief-Augmented Monte Carlo Search (BAMS)**.
+**Alphable** is an open-source Scrabble AI that combines C GADDAG move generation ([MAGPIE](https://github.com/jvc56/MAGPIE)) with a ResNet-18 cross-attention value network, Bayesian negative-evidence opponent rack tracking, and **Belief-Augmented Monte Carlo Search (BAMS)**.
 
-Across a massive **10,000-game paired duplicate tournament** (5,000 duplicate pairs, zero tile luck), Alphable achieved a statistically verified **55.63% match win rate** ($p = 2.90 \times 10^{-18}$, paired $t = 8.749$) against 1-ply Static KLV Base MAGPIE, with an average net spread of **+7.06 ± 0.81 points per game**.
+We evaluated Alphable across two 10,000-game paired duplicate tournaments (zero tile luck, CSW24 lexicon):
+1. **Standalone 2-Ply BAMS (`latest`) vs. 1-Ply Static KLV Base MAGPIE (`magpie`)**: **55.63% match win rate** ($2,746\text{W} - 2,183\text{L} - 71\text{D}$), **+7.06 ± 0.81 pts/game** ($t = 8.749$, $p = 2.90 \times 10^{-18}$).
+2. **Hybrid PIMC (`hybrid-pimc`) vs. Maximally Tuned MAGPIE (`magpie-tuned`)**: **53.30% match win rate** ($2,652\text{W} - 2,322\text{L} - 25\text{D}$ across 4,999 pairs / 9,998 games on Missouri S&T's "The Mill" cluster), **+4.15 pts/game** ($t = 5.5517$, $p = 2.83 \times 10^{-8}$, 5.55$\sigma$).
 
-Furthermore, against **Maximally Tuned Base MAGPIE** (which activates `-pat CSW24`, C PIMC rollouts at ~98,000 nps, and exact endgame solving), Alphable's **Hybrid PIMC Engine** (`--model hybrid-pimc`) combines native C rollouts with Cross-Attention Value Network re-ranking and margin volatility control. In a 10,000-game supercomputer tournament on the Missouri S&T "The Mill" cluster (24 AMD EPYC cores), Alphable Hybrid PIMC achieved a statistically verified **53.30% match win rate** ($2,652\text{W} - 2,322\text{L} - 25\text{D}$) and **+4.15 points per game** net spread ($p = 2.83 \times 10^{-8}$, paired $t = 5.5517$, 5.55-sigma discovery standard).
-
-> 📄 **Research Paper**: For the theoretical POMDP formulation, strategy fusion proofs, Common Random Numbers variance reduction theorems, and empirical parameter ceiling audits, see our paper:  
-> [**Alphable: Belief-Augmented Monte Carlo Search and Cross-Attention Valuation in Imperfect-Information Scrabble**](paper/alphable_v4.pdf)
+> **Research Paper**: [Alphable: Belief-Augmented Monte Carlo Search and Cross-Attention Valuation in Imperfect-Information Scrabble](paper/alphable_v4.pdf) (23 pages, PDF)
 
 ---
 
-## Key Algorithmic Innovations
+## Where to Start
 
-1. **Cross-Attention Value Network**: A 28-channel spatial board tensor processed by a ResNet-18 convolutional backbone and 4-head cross-attention between 7-tile rack token embeddings and 225 spatial board tokens, distilled via robust Huber loss from 500,000 game positions.
-2. **Belief-Augmented Monte Carlo Search (BAMS)**: Asymmetric 2-ply nested lookahead that models opponent counterplay across belief-weighted rack distributions, completely overcoming the *strategy fusion flaw* that misleads classical Perfect Information Monte Carlo (PIMC).
-3. **Hybrid PIMC Simulation & Neural Anti-Trap Filter**: Integrates native C PIMC rollouts (~98,000 rollouts/sec) for raw simulation depth with deep neural value re-ranking to detect positional traps and enforce score-dependent board volatility control.
-4. **Bayesian Negative-Evidence Opponent Tracking**: Tracks dynamic posterior distributions over hidden opponent tiles using behavioral play probabilities. When an opponent foregoes an open 60-point bingo line, negative evidence discounts the likelihood of power tiles ($?$, S), eliminating "ghost threat" defensive paralysis.
-5. **Compound Late-Game Optimization**: Pre-endgame bag parity tracking (forcing opponents to take final bag draws or stick with unplayable consonants) coupled with a native complete-information alpha-beta minimax solver solving to depth 6–10 when the bag reaches zero tiles.
+- **New to the repo?** Run `./install.sh` and follow [docs/tutorials/GETTING_STARTED.md](docs/tutorials/GETTING_STARTED.md).
+- **Want to play or analyze positions?** Use `python cli.py play` or `python cli.py analyze`, or launch `./start_visualizer.sh`. See [docs/how_to/USER_GUIDE.md](docs/how_to/USER_GUIDE.md).
+- **Confused by model names (`latest` vs `v4-pat` vs `hybrid-pimc`)?** See the [Model Presets](#model-presets-at-a-glance) table below or [docs/reference/MODELS_AND_RESOURCES.md](docs/reference/MODELS_AND_RESOURCES.md).
+- **Want to see what was evaluated and reproduce the benchmarks?** See [Evaluations & Benchmark Story](#evaluations--benchmark-story) and [docs/reference/TOURNAMENT_BENCHMARKS_AND_COMMAND_MANUAL.md](docs/reference/TOURNAMENT_BENCHMARKS_AND_COMMAND_MANUAL.md).
+- **Full documentation index (Diátaxis):** [docs/README.md](docs/README.md).
+
+---
+
+## Model Presets at a Glance
+
+| Preset (`--model`) | What It Does | `-pat CSW24` | Search Engine | Primary Use |
+| :--- | :--- | :---: | :--- | :--- |
+| `latest` | Calibrated 2-ply BAMS + volatility control ($w=0.4$) | Off | Python 2-ply BAMS + Value Net | Default BAMS agent; beat `magpie` in Benchmark 1 |
+| `v4-pat` | Same 2-ply BAMS config as `latest`, with MAGPIE's Positional Adjustment Term enabled | On | Python 2-ply BAMS + Value Net | Testing `-pat` transfer into BAMS candidate generation (+2.05 pts over `latest`) |
+| `hybrid-pimc` | Native C PIMC rollouts (~98k nps) re-ranked by the Cross-Attention Value Net + volatility control | On | C PIMC + Neural Re-Ranking + Exact Endgame | Strongest overall agent; beat `magpie-tuned` in Benchmark 2 |
+| `magpie` | Base MAGPIE 1-ply static KLV leave equity | Off | 1-ply static C lookup | Classical baseline in Benchmark 1 |
+| `magpie-tuned` | Maximally Tuned Base MAGPIE (C PIMC rollouts + exact alpha-beta endgame) | On | Native C PIMC + Exact Endgame | Strongest classical baseline in Benchmark 2 |
+
+For the full list of presets (`5-frontiers`, `rl-gen1`, `scaled`, `v4-baseline`, `magpie-pat`, `v3-resnet`, `greedy`), run `python cli.py models` or read [docs/reference/MODELS_AND_RESOURCES.md](docs/reference/MODELS_AND_RESOURCES.md).
+
+---
+
+## Evaluations & Benchmark Story
+
+1. **Benchmark 1 (`latest` vs `magpie`, 10,000 games)**:
+   Standalone 2-ply BAMS (`latest`) beat 1-ply static MAGPIE by **+7.06 pts/game** ($p = 2.90 \times 10^{-18}$). Phase telemetry showed it gave up $-4.00$ pts in opening/midgame play and won it back with **+17.67 pts** in pre-endgame bag parity and exact endgame play.
+   - Command: `python cli.py tournament --model latest --opponent magpie --games 10000 --duplicate`
+   - Telemetry: [`data/tournaments/run_20261016_155029_V4-Champion_vs_Base-MAGPIE_10000g_dup.json`](data/tournaments/run_20261016_155029_V4-Champion_vs_Base-MAGPIE_10000g_dup.json)
+
+2. **Parameter Ceiling Audit (`latest` vs `magpie-tuned`)**:
+   When we enabled MAGPIE's native C PIMC rollouts, `-pat CSW24`, and exact endgame solver (`magpie-tuned`), `magpie-tuned` beat `magpie` by $+63.02$ pts ($t = 4.54$) and beat standalone 2-ply BAMS (`latest`) by **46.48 pts/game** (20% win rate across 20 duplicate pairs). Python 2-ply lookahead could not match native C rollout depth.
+
+3. **Benchmark 2 (`hybrid-pimc` vs `magpie-tuned`, 10,000-game HPC run)**:
+   To close that gap, `hybrid-pimc` runs MAGPIE's native C PIMC rollouts and exact endgame solver, then re-ranks candidates with Alphable's ResNet-18 Cross-Attention Value Net and volatility margin control. Both engines shared the same C simulation and endgame solver, isolating the neural network's contribution. Across 4,999 duplicate pairs (9,998 games) on The Mill cluster, `hybrid-pimc` won **53.30%** of matches and **+4.15 pts/game** ($t = 5.5517$, $p = 2.83 \times 10^{-8}$), driven by opening initiative (+20.48 pts in Game A) and second-seat defense (holding `magpie-tuned` to +12.18 pts in Game B).
+   - Command: `python -u cli.py tournament --model hybrid-pimc --opponent magpie-tuned --games 10000 --duplicate --parallel --workers 24 --resume --tag 10k-hpc --lexicon CSW24`
+   - Telemetry: [`data/tournaments/run_20261115_203000_Hybrid-PIMC_vs_MAGPIE-Tuned_10000g_dup.json`](data/tournaments/run_20261115_203000_Hybrid-PIMC_vs_MAGPIE-Tuned_10000g_dup.json)
+
+---
+
+## Key Algorithmic Components
+
+- **Cross-Attention Value Network**: A 28-channel spatial board tensor processed by a ResNet-18 backbone and 4-head cross-attention between 7-tile rack token embeddings and 225 board tokens, distilled with Huber loss from 500,000 positions.
+- **Belief-Augmented Monte Carlo Search (BAMS)**: Asymmetric 2-ply nested lookahead over belief-weighted opponent rack samples, avoiding the strategy fusion issue in standard PIMC.
+- **Hybrid PIMC & Volatility Control**: Combines native C PIMC rollouts (~98,000 rollouts/sec) with neural value re-ranking and score-dependent volatility margin control.
+- **Bayesian Negative-Evidence Tracking**: Updates posterior opponent tile beliefs from observed plays. If an opponent passes up an open 60-point bingo lane, the tracker lowers the posterior probability of power tiles ($?$, S).
+- **Late-Game Solvers**: Pre-endgame bag parity tracking paired with a native alpha-beta minimax endgame solver (depth 6 to 10) once the bag is empty.
 
 ---
 
@@ -36,38 +76,24 @@ Furthermore, against **Maximally Tuned Base MAGPIE** (which activates `-pat CSW2
 - **TeX Live** (Optional): `pdflatex` and `bibtex` to compile the research paper
 
 ### 1. Automated Installation
-Run the automated installer from the repository root:
-
 ```bash
 ./install.sh
 ```
-
-The script automatically:
-1. Configures a Python virtual environment (`venv`).
-2. Installs dependencies (`torch`, `scipy`, `pandas`, `pyarrow`, `tqdm`, `pytest`).
-3. Compiles the native C MAGPIE engine into `vendor/magpie/bin/libmagpie.so`.
-4. Verifies pre-trained value network weights (`alphable/models/checkpoints/v4_value_net_best.pt`).
-5. Executes a smoke test to confirm end-to-end inference and move generation.
+This sets up `venv`, installs Python dependencies (`torch`, `scipy`, `pandas`, `pyarrow`, `tqdm`, `pytest`), compiles `vendor/magpie/bin/libmagpie.so`, checks `alphable/models/checkpoints/v4_value_net_best.pt`, and runs a smoke test.
 
 ### 2. Verify Test Suite
 ```bash
-# Run all 196 unit, integration, audit, and visualizer tests
 ./venv/bin/pytest tests/ visualizer/tests/ -q
 ```
-*Expected: 196 passed in ~20-25 seconds.*  
-For detailed documentation on the test hierarchy, paired duplicate methodology, and phase analysis, see [docs/how_to/TESTING_AND_VERIFICATION_GUIDE.md](docs/how_to/TESTING_AND_VERIFICATION_GUIDE.md). For the complete documentation index, see [docs/README.md](docs/README.md).
+Expected: `208 passed, 3 skipped` (if running in a CPU-only or sandboxed environment without Triton cache access, prefix with `CUDA_VISIBLE_DEVICES=""`). See [docs/how_to/TESTING_AND_VERIFICATION_GUIDE.md](docs/how_to/TESTING_AND_VERIFICATION_GUIDE.md) for details.
 
 ### 3. Verify Published Research Benchmarks
-Instantly reproduce the statistical tables published in the research paper from primary tournament telemetry:
-
+Recompute the paper tables from the saved tournament telemetry:
 ```bash
-# Verify Table 1 (10,000-game duplicate benchmark) and Table 2 (5-block cross-validation)
 ./scripts/reproduce_benchmarks.sh --verify
 ```
 
 ### 4. Build Research Paper
-Compile the complete LaTeX manuscript to PDF:
-
 ```bash
 ./scripts/build_paper.sh
 # Outputs: paper/alphable_v4.pdf
@@ -78,14 +104,12 @@ Compile the complete LaTeX manuscript to PDF:
 ## Interactive Studio & CLI Tools
 
 ### Visualizer Studio
-Launch the local web analysis interface:
 ```bash
 ./start_visualizer.sh
 # Serves interactive studio at http://localhost:5000
 ```
 
 ### Command-Line Interface (`cli.py`)
-
 ```bash
 # Play interactively against Alphable in the terminal
 python cli.py play --model latest
@@ -93,16 +117,16 @@ python cli.py play --model latest
 # Analyze candidate plays on an opening rack
 python cli.py analyze --model latest --rack "AQRTUYZ"
 
-# Analyze rack on a midgame board with existing word hooks
+# Analyze a midgame rack with an existing board word
 python cli.py analyze --model latest --rack "TRAINER" --board-word "QUIZ" --board-coord "8D"
 
-# Run a live 100-game duplicate tournament against 1-ply Base MAGPIE
-python cli.py tournament --opponent magpie --games 100 --duplicate
+# Run a 100-game duplicate tournament against 1-ply Base MAGPIE
+python cli.py tournament --model latest --opponent magpie --games 100 --duplicate
 
-# Run a live duplicate tournament against Maximally Tuned Base MAGPIE
+# Run a duplicate tournament against Maximally Tuned Base MAGPIE
 python cli.py tournament --model hybrid-pimc --opponent magpie-tuned --games 40 --duplicate
 
-# Inspect tournament history ledger
+# Inspect saved tournament runs
 python cli.py history
 ```
 
@@ -127,39 +151,39 @@ graph TD
 
 ---
 
-## Empirical Benchmarks & Scientific Rigor
+## Empirical Benchmarks
 
-### Primary 10,000-Game Duplicate Benchmark
-
-Evaluated against 1-ply Static KLV Base MAGPIE under Common Random Numbers (CRN):
+### Benchmark 1: 10,000-Game Duplicate (`latest` vs. `magpie`)
 
 | Metric | Empirical Value | Statistical Confidence |
 | :--- | :---: | :---: |
-| **Total Games** | 10,000 | 5,000 paired duplicate matches |
-| **Pair Record** | 2,746 W – 2,183 L – 71 D | 55.63% match win rate |
-| **Two-Proportion Z-Test** | $Z = 7.9620$ | $p = 1.693 \times 10^{-15}$ |
-| **Wilson 95% Score CI** | $[54.25\%, 57.00\%]$ | Strictly exceeds $50.0\%$ null boundary |
-| **Net Point Spread** | **+7.0630 pts/game** | $\mathrm{SE} = 0.8073\text{ pts}$ |
-| **Paired Student's $t$-Test** | $t = 8.7489$ | **$p = 2.900 \times 10^{-18}$** ($< 1\text{ in } 10^{17}$) |
-| **Spread 95% Confidence Interval** | $[+5.480, +8.646]\text{ pts}$ | Substantial positive margin |
+| Total Games | 10,000 | 5,000 paired duplicate matches |
+| Pair Record | 2,746 W – 2,183 L – 71 D | 55.63% match win rate |
+| Two-Proportion Z-Test | $Z = 7.9620$ | $p = 1.693 \times 10^{-15}$ |
+| Wilson 95% Score CI | $[54.25\%, 57.00\%]$ | Exceeds $50.0\%$ null boundary |
+| Net Point Spread | **+7.0630 pts/game** | $\mathrm{SE} = 0.8073\text{ pts}$ |
+| Paired Student's $t$-Test | $t = 8.7489$ | **$p = 2.900 \times 10^{-18}$** |
+| Spread 95% CI | $[+5.480, +8.646]\text{ pts}$ | Positive margin |
 
-### Game-Phase Point Differential Sensitivity
+### Benchmark 2: 10,000-Game Supercomputer Duplicate (`hybrid-pimc` vs. `magpie-tuned`)
+
+| Metric | Empirical Value | Statistical Confidence |
+| :--- | :---: | :---: |
+| Total Games | 9,998 (10k target) | 4,999 paired duplicate matches on The Mill |
+| Pair Record | 2,652 W – 2,322 L – 25 D | 53.30% match win rate |
+| Net Point Spread | **+4.15 pts/game** | $+41,474$ total net points |
+| Paired Student's $t$-Test | $t = 5.5517$ | **$p = 2.83 \times 10^{-8}$** (5.55$\sigma$) |
+| Spread 95% CI | $[+2.68, +5.61]\text{ pts}$ | $\mathrm{SE} = 0.747\text{ pts}$ |
+
+### Game-Phase Point Differential Sensitivity (Benchmark 1)
 
 | Game Phase | Criteria | Win Rate | Net Spread | Key Dynamics |
 | :--- | :--- | :---: | :---: | :--- |
-| **Opening** | Turns 1–5 | 38.75% | $-1.89\text{ pts}$ | Defensive center play, avoiding premature lane openings |
-| **Midgame** | Turn $>5$, Bag $>14$ | 52.50% | $-2.11\text{ pts}$ | Volatility control, balancing board geometry with lead |
-| **Pre-Endgame** | Bag $1 \le \|b\| \le 14$ | 60.00% | **+7.60 pts** | Bag parity tracking, power-tile sticking ($Q, Z, X$) |
-| **Endgame** | Bag $\|b\| = 0$ | 63.75% | **+10.07 pts** | Exact complete-information alpha-beta minimax solver |
-| **Compound Late Game** | Bag $14 \to 0$ | 61.88% | **+17.67 pts** | **Strategic compounding yields decisive victory** |
-
-### Critical Parameter Ceiling Audit
-
-To ensure complete scientific transparency, we audited unturned native MAGPIE parameters:
-
-- **Unoptimized vs. Tuned MAGPIE**: Native MAGPIE contains high-speed C PIMC Monte Carlo simulation (`PlayChooser`, ~98,000 rollouts/sec), positional terms (`-pat CSW24`), and exact endgame solvers. Tuned MAGPIE outperforms default MAGPIE by $+63.02$ pts ($t = 4.54, p = 0.00022$).
-- **Claim Boundary**: Standalone 2-ply BAMS $+7.06$ pt advantage holds strictly against **1-ply Static KLV Base MAGPIE**. Against an unconstrained, deeply simulating Base MAGPIE running 98k rollouts/sec in native C, pure 2-ply lookahead incurs a $-46.48$ pt deficit due to simulation depth, which directly motivated our **Hybrid PIMC Engine** to overcome Tuned MAGPIE by $+4.15$ pts/game in the 10,000-game supercomputer benchmark.
-- **Generator Transferability**: Passing `-pat CSW24` into Alphable's candidate generator boosts performance by **+2.05 pts** in head-to-head play, confirming that native generator enhancements transfer directly to neural search.
+| Opening | Turns 1–5 | 38.75% | $-1.89\text{ pts}$ | Defensive center play, avoiding premature lane openings |
+| Midgame | Turn $>5$, Bag $>14$ | 52.50% | $-2.11\text{ pts}$ | Volatility control, balancing board geometry with lead |
+| Pre-Endgame | Bag $1 \le \|b\| \le 14$ | 60.00% | **+7.60 pts** | Bag parity tracking, power-tile sticking ($Q, Z, X$) |
+| Endgame | Bag $\|b\| = 0$ | 63.75% | **+10.07 pts** | Exact complete-information alpha-beta minimax solver |
+| Compound Late Game | Bag $14 \to 0$ | 61.88% | **+17.67 pts** | Combined pre-endgame and endgame gain |
 
 ---
 
@@ -180,33 +204,37 @@ To ensure complete scientific transparency, we audited unturned native MAGPIE pa
 │   ├── cli.py                  # CLI command implementation
 │   ├── engine/                 # MAGPIE C bindings, board state, move representations
 │   ├── models/                 # Neural value net, Bayesian belief net, checkpoints (.pt)
-│   ├── platform/               # Tournament simulation loops, Woogles.io bot interface
+│   ├── platform/               # Tournament simulation loops, policy registry, Woogles.io bot
 │   ├── search/                 # BAMS 2-ply search, volatility control, exact endgame solver
 │   └── training/               # Distillation, dataset extraction, and RL pipelines
 │
 ├── data/                       # Datasets, primary telemetry, and audit records
 │   ├── audit/                  # Audit JSON logs (m2_statistical_rigor, m3_magpie_ceiling, etc.)
-│   └── tournaments/            # Full 10,000-game duplicate run telemetry
+│   └── tournaments/            # Full 10,000-game duplicate run telemetry and history ledger
 │
-├── docs/                       # Comprehensive documentation suite (Diátaxis)
-│   ├── README.md               # Diátaxis documentation index
-│   ├── tutorials/              # Learning-oriented setup guides (GETTING_STARTED.md)
-│   ├── how_to/                 # Task-oriented runbooks (USER_GUIDE.md, TESTING_AND_VERIFICATION_GUIDE.md)
-│   ├── reference/              # Technical specifications (ARCHITECTURE.md, MODELS_AND_RESOURCES.md)
+├── docs/                       # Documentation suite (Diátaxis)
+│   ├── README.md               # Documentation index
+│   ├── tutorials/              # Setup walkthrough (GETTING_STARTED.md)
+│   ├── how_to/                 # Runbooks (USER_GUIDE.md, TESTING_AND_VERIFICATION_GUIDE.md)
+│   ├── reference/              # Technical specs (ARCHITECTURE.md, MODELS_AND_RESOURCES.md, TOURNAMENT_BENCHMARKS_AND_COMMAND_MANUAL.md)
 │   ├── explanation/            # Background theory and statistical guides
-│   └── reports/                # Milestone reports and scientific defense archives
+│   └── reports/                # Milestone reports and audit archives
 │
-├── paper/                      # Publication-grade research paper (LaTeX)
+├── paper/                      # Research paper (LaTeX)
 │   ├── alphable_v4.pdf         # Compiled research paper (23 pages, PDF)
-│   ├── main.tex                # Master LaTeX driver (NeurIPS/ICML preprint layout)
-│   ├── references.bib          # Scholarly BibTeX references
-│   ├── sections/               # Modular paper sections (Abstract, Intro, BAMS, etc.)
-│   └── appendix/               # Mathematical proofs (CRN variance reduction, duplicate cancellation)
+│   ├── main.tex                # Master LaTeX driver
+│   ├── references.bib          # BibTeX references
+│   ├── sections/               # Modular paper sections
+│   └── appendix/               # Mathematical proofs (CRN, duplicate cancellation)
 │
 ├── scripts/                    # Reproduction and build automation
-│   ├── build_paper.sh          # One-click LaTeX PDF compiler
-│   ├── reproduce_benchmarks.sh # Benchmark verification and runner script
+│   ├── build_paper.sh          # LaTeX PDF compiler
+│   ├── reproduce_benchmarks.sh # Benchmark verification script
 │   └── verify_historical_telemetry.py # Statistical verification engine
+│
+├── slurm/                      # HPC cluster scripts (Missouri S&T "The Mill")
+│   ├── README.md               # Cluster submission guide
+│   └── submit_tournament.slurm # SLURM parallel tournament job script
 │
 ├── vendor/
 │   └── magpie/                 # Native C MAGPIE engine (GADDAG, KLV2, KWG)

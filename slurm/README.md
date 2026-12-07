@@ -6,7 +6,7 @@ This directory contains automated batch job scripts and configuration for runnin
 
 ## 1. Quick Start
 
-To submit a 10,000-game duplicate tournament between **Alphable V4 Hybrid PIMC** and **Maximally Tuned Base MAGPIE**:
+To submit a 10,000-game duplicate tournament between **Alphable Hybrid PIMC** and **Maximally Tuned Base MAGPIE**:
 
 ```bash
 # Submit standard 64-core job (default configuration)
@@ -52,9 +52,9 @@ sbatch --cpus-per-task=32 --time=01:30:00 --mem=32G slurm/submit_tournament.slur
 ### Change Game Count or Matchup
 Use environment variables with `--export=ALL,...`:
 ```bash
-# Run a quick 1,000-game test between V4 Champion and Base MAGPIE
+# Run a quick 1,000-game test between 2-Ply BAMS (latest) and Base MAGPIE
 sbatch --cpus-per-task=16 --time=00:30:00 \
-    --export=ALL,GAMES=1000,MODEL=latest,OPPONENT=magpie,TAG=v4-vs-magpie-1k \
+    --export=ALL,GAMES=1000,MODEL=latest,OPPONENT=magpie,TAG=bams-vs-magpie-1k \
     slurm/submit_tournament.slurm
 ```
 
