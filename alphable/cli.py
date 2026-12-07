@@ -357,17 +357,34 @@ def cmd_play(args):
 # ==============================================================================
 # COMMAND 3: TOURNAMENT (Flexible Model vs Baseline or Model vs Model)
 # ==============================================================================
+def _parse_json_overrides(raw: Optional[str], flag_name: str) -> Dict[str, Any]:
+    """Parses an optional JSON object string of policy config overrides."""
+    if not raw:
+        return {}
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Invalid JSON for {flag_name}: {exc}") from exc
+    if not isinstance(parsed, dict):
+        raise ValueError(f"{flag_name} must decode to a JSON object, got {type(parsed).__name__}")
+    return parsed
+
+
 def cmd_tournament(args):
     """Runs a multi-game tournament series comparing any model/preset against an opponent."""
+    overrides_p1 = {
+        "num_samples": getattr(args, "samples", None),
+        "candidate_beam": getattr(args, "beam", None),
+        "volatility_weight": getattr(args, "volatility_weight", None),
+    }
+    overrides_p1.update(_parse_json_overrides(getattr(args, "p1_overrides", None), "--p1-overrides"))
+    overrides_p2 = _parse_json_overrides(getattr(args, "p2_overrides", None), "--p2-overrides")
+    start_seed = getattr(args, "start_seed", 1000)
+
     # PARALLEL MULTI-PROCESS DUPLICATE TOURNAMENT
     if getattr(args, "parallel", False):
         workers = args.workers or max(1, (os.cpu_count() or 4))
         num_pairs = max(1, args.games // 2)
-        overrides_p1 = {
-            "num_samples": args.samples,
-            "candidate_beam": args.beam,
-            "volatility_weight": args.volatility_weight,
-        }
         ckpt_path = args.checkpoint
         if not ckpt_path and not getattr(args, "no_save", False):
             ckpt_dir = os.path.join(TOURNAMENTS_DIR, "checkpoints")
@@ -389,8 +406,9 @@ def cmd_tournament(args):
             workers=workers,
             lexicon=args.lexicon,
             device=args.device or "cpu",
+            start_seed=start_seed,
             p1_kwargs=overrides_p1,
-            p2_kwargs=None,
+            p2_kwargs=overrides_p2 or None,
             p1_model_path=args.model_path,
             p2_model_path=args.opponent_model_path,
             checkpoint_path=ckpt_path,
@@ -461,11 +479,6 @@ def cmd_tournament(args):
     engine_p2 = MagpieEngine(lexicon=args.lexicon)
 
     # 1. Build Player 1 Policy
-    overrides_p1 = {
-        "num_samples": args.samples,
-        "candidate_beam": args.beam,
-        "volatility_weight": args.volatility_weight,
-    }
     p1_policy, p1_name, p1_short = build_policy(
         engine_p1,
         spec=args.model,
@@ -480,7 +493,7 @@ def cmd_tournament(args):
         engine_p2,
         spec=args.opponent,
         model_path=args.opponent_model_path,
-        overrides=None,
+        overrides=overrides_p2 or None,
         lexicon=args.lexicon,
         device=args.device,
     )
@@ -548,7 +561,7 @@ def cmd_tournament(args):
         print(f"\nRunning {num_pairs} duplicate match pairs ({total_games} total games)...\n")
 
         for p in range(num_pairs):
-            seed = 1000 + p * 31
+            seed = start_seed + p * 31
             if seed in completed_seeds:
                 continue
 
@@ -714,7 +727,7 @@ def cmd_tournament(args):
 
     t_start = time.time()
     for g in range(args.games):
-        seed = 1000 + g * 31
+        seed = start_seed + g * 31
         p1_is_first = (g % 2 == 0)
 
         first_pol = p1_policy if p1_is_first else p2_policy
@@ -1405,6 +1418,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_tournament.add_argument("--beam", type=int, default=None, help="Override candidate beam (K)")
     p_tournament.add_argument("--volatility-weight", type=float, default=None, help="Override volatility weight")
     p_tournament.add_argument("--device", type=str, default=None, help="Device ('cuda' or 'cpu')")
+    p_tournament.add_argument("--start-seed", type=int, default=1000, help="Starting random seed for tournament games/pairs (default: 1000)")
+    p_tournament.add_argument("--p1-overrides", type=str, default=None, help="JSON dict of config overrides for Player 1")
+    p_tournament.add_argument("--p2-overrides", type=str, default=None, help="JSON dict of config overrides for Player 2")
     p_tournament.add_argument("--tag", type=str, default=None, help="Custom tag or label for this tournament run (e.g. 'rl-tune-exp1')")
     p_tournament.add_argument("--no-save", action="store_true", help="Do not save run telemetry or append to history ledger")
 

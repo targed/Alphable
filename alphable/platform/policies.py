@@ -176,6 +176,18 @@ MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
         "status": "⚡ MAXIMALLY TUNED C BENCHMARK ENGINE",
         "config": {},
     },
+    "magpie-matched": {
+        "name": "Compute-Matched Base MAGPIE (PAT + 35-Iter PIMC + Exact Endgame)",
+        "short_name": "MAGPIE-Matched",
+        "checkpoint_file": None,
+        "description": "Compute-matched MAGPIE combining -pat CSW24, max_candidates=8, sim_iterations=35, and exact alpha-beta endgame solving",
+        "verified_wr": "Compute-Matched Benchmark vs Hybrid-PIMC",
+        "status": "⚡ COMPUTE-MATCHED C BENCHMARK ENGINE",
+        "config": {
+            "max_candidates": 8,
+            "sim_iterations": 35,
+        },
+    },
     "v4-pat": {
         "name": "Alphable V4 Scaled 2-Ply + PAT-Enhanced Candidate Generator",
         "short_name": "V4-Champion-PAT",
@@ -262,6 +274,73 @@ def resolve_preset(name: str) -> Tuple[str, Dict[str, Any]]:
     )
 
 
+def _make_tuned_magpie_policy(
+    engine: MagpieEngine,
+    lexicon: str,
+    sim_iters: int,
+    max_cands: int,
+) -> Callable[[GameState], Tuple[Move, Dict[str, Any]]]:
+    """Builds a PAT + PIMC simulation + exact endgame MAGPIE policy."""
+    engine.set_pat(lexicon)
+
+    def _policy(state: GameState) -> Tuple[Move, Dict[str, Any]]:
+        endgame_fallback = False
+        # Exact alpha-beta minimax endgame solving when bag is empty
+        if state.bag_count == 0 and len(state.opp_rack) > 0:
+            cands = engine.generate_moves(game_state=state, max_candidates=20)
+            if cands:
+                try:
+                    engine.set_cgp(state.to_cgp())
+                    raw_eg = engine.solve_endgame()
+                    for line in raw_eg.splitlines():
+                        line = line.strip()
+                        if line and not line.startswith("Endgame") and not line.startswith("Play"):
+                            parts = line.split()
+                            if len(parts) >= 3:
+                                coord_str = parts[0].upper()
+                                clean_word = parts[1].replace("(", "").replace(")", "").upper()
+                                for c in cands:
+                                    if c.coord_str.upper() == coord_str and c.word.upper() == clean_word:
+                                        return c, {"method": "magpie_endgame_solve", "endgame_fallback": False}
+                    endgame_fallback = True
+                except Exception:
+                    endgame_fallback = True
+
+        # Midgame / Pre-endgame: generate PAT-ranked candidates and simulate
+        cands = engine.generate_moves(game_state=state, max_candidates=max_cands)
+        if not cands:
+            return Move.create_pass(), {"method": "pass", "endgame_fallback": endgame_fallback}
+        if len(cands) == 1:
+            return cands[0], {"method": "magpie_single_candidate", "endgame_fallback": endgame_fallback}
+
+        try:
+            out_sim = engine.simulate(iterations=sim_iters)
+            for line in out_sim.splitlines():
+                line = line.strip()
+                if not line or ":" not in line:
+                    continue
+                idx_part, rest = line.split(":", 1)
+                if not idx_part.strip().isdigit():
+                    continue
+                parts = rest.strip().split()
+                if len(parts) >= 4:
+                    coord = parts[0]
+                    word = parts[1].replace("(", "").replace(")", "")
+                    for c in cands:
+                        if c.coord_str.upper() == coord.upper() and c.word.upper() == word.upper():
+                            return c, {
+                                "method": "magpie_sim_top",
+                                "sim_line": line,
+                                "endgame_fallback": endgame_fallback,
+                            }
+        except Exception:
+            pass
+
+        return cands[0], {"method": "magpie_pat_top", "endgame_fallback": endgame_fallback}
+
+    return _policy
+
+
 def build_policy(
     engine: MagpieEngine,
     spec: str = "latest",
@@ -300,59 +379,26 @@ def build_policy(
             return Move.create_pass(), {"method": "pass"}
         return magpie_pat_policy, f"Base MAGPIE + PAT ({lexicon})", "MAGPIE-PAT"
 
-    # 1c. Maximally Tuned Base MAGPIE (PAT + PIMC Simulation + Exact Endgame)
-    if norm in ("magpie-tuned", "tuned-magpie", "magpie-max", "magpie-sim"):
-        engine.set_pat(lexicon)
-        sim_iters = 30
-        def magpie_tuned_policy(state: GameState):
-            # Exact alpha-beta minimax endgame solving when bag is empty
-            if state.bag_count == 0 and len(state.opp_rack) > 0:
-                cands = engine.generate_moves(game_state=state, max_candidates=20)
-                if cands:
-                    try:
-                        engine.set_cgp(state.to_cgp())
-                        raw_eg = engine.solve_endgame()
-                        for line in raw_eg.splitlines():
-                            line = line.strip()
-                            if line and not line.startswith("Endgame") and not line.startswith("Play"):
-                                parts = line.split()
-                                if len(parts) >= 3:
-                                    coord_str = parts[0].upper()
-                                    clean_word = parts[1].replace("(", "").replace(")", "").upper()
-                                    for c in cands:
-                                        if c.coord_str.upper() == coord_str and c.word.upper() == clean_word:
-                                            return c, {"method": "magpie_endgame_solve"}
-                    except Exception:
-                        pass
-
-            # Midgame / Pre-endgame: generate PAT-ranked candidates and simulate
-            cands = engine.generate_moves(game_state=state, max_candidates=6)
-            if not cands:
-                return Move.create_pass(), {"method": "pass"}
-            if len(cands) == 1:
-                return cands[0], {"method": "magpie_single_candidate"}
-
-            try:
-                out_sim = engine.simulate(iterations=sim_iters)
-                for line in out_sim.splitlines():
-                    line = line.strip()
-                    if not line or ":" not in line:
-                        continue
-                    idx_part, rest = line.split(":", 1)
-                    if not idx_part.strip().isdigit():
-                        continue
-                    parts = rest.strip().split()
-                    if len(parts) >= 4:
-                        coord = parts[0]
-                        word = parts[1].replace("(", "").replace(")", "")
-                        for c in cands:
-                            if c.coord_str.upper() == coord.upper() and c.word.upper() == word.upper():
-                                return c, {"method": "magpie_sim_top", "sim_line": line}
-            except Exception:
-                pass
-
-            return cands[0], {"method": "magpie_pat_top"}
-        return magpie_tuned_policy, "Maximally Tuned Base MAGPIE (PAT + PIMC + Endgame)", "MAGPIE-Tuned"
+    # 1c. Maximally Tuned / Compute-Matched Base MAGPIE (PAT + PIMC Simulation + Exact Endgame)
+    if norm in ("magpie-tuned", "tuned-magpie", "magpie-max", "magpie-sim", "magpie-matched"):
+        if norm == "magpie-matched":
+            info = MODEL_REGISTRY["magpie-matched"]
+            cfg = info["config"]
+            sim_iters = int(cfg["sim_iterations"])
+            max_cands = int(cfg["max_candidates"])
+            display_name = info["name"]
+            short_name = info["short_name"]
+        else:
+            sim_iters = 30
+            max_cands = 6
+            display_name = "Maximally Tuned Base MAGPIE (PAT + PIMC + Endgame)"
+            short_name = "MAGPIE-Tuned"
+        if overrides:
+            if overrides.get("sim_iterations") is not None:
+                sim_iters = int(overrides["sim_iterations"])
+            if overrides.get("max_candidates") is not None:
+                max_cands = int(overrides["max_candidates"])
+        return _make_tuned_magpie_policy(engine, lexicon, sim_iters=sim_iters, max_cands=max_cands), display_name, short_name
 
     # 2. V3 ResNet Champion (Macondo Distilled, 63 dims)
     if norm in ("v3", "v3-resnet"):

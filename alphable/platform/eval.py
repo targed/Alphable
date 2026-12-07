@@ -112,6 +112,44 @@ def get_game_phase(turn_num: int, bag_count: int) -> str:
         return "midgame"
 
 
+def _reset_opp_tracker(policy: Callable[[GameState], Tuple[Move, Dict[str, Any]]]) -> None:
+    """Resets Bayesian opponent tracker when the policy is bound to a search instance."""
+    owner = getattr(policy, "__self__", None)
+    if owner is not None and hasattr(owner, "opp_tracker"):
+        owner.opp_tracker.reset()
+
+
+def _notify_opponent_move(
+    observer_policy: Callable[[GameState], Tuple[Move, Dict[str, Any]]],
+    opp_move: Move,
+) -> None:
+    """Forwards opponent's played move to non-hybrid BAMS belief tracker."""
+    owner = getattr(observer_policy, "__self__", None)
+    if (
+        owner is not None
+        and hasattr(owner, "record_opponent_move")
+        and not getattr(getattr(owner, "config", None), "hybrid_pimc", False)
+    ):
+        owner.record_opponent_move(opp_move, state_before=None)
+
+
+def _invoke_policy(
+    policy: Callable[[GameState], Tuple[Move, Dict[str, Any]]],
+    state: GameState,
+    latencies_ms: List[float],
+) -> Tuple[Move, int]:
+    """Invokes a policy, records elapsed ms, and returns (move, endgame_fallback_inc)."""
+    t0 = time.perf_counter()
+    try:
+        move, meta = policy(state)
+    except Exception:
+        move = Move.create_pass()
+        meta = {"error": "policy_exception"}
+    latencies_ms.append((time.perf_counter() - t0) * 1000.0)
+    fb = 1 if isinstance(meta, dict) and meta.get("endgame_fallback", False) else 0
+    return move, fb
+
+
 class GameSimulator:
     """Runs full 2-player Scrabble matches."""
 
@@ -132,6 +170,9 @@ class GameSimulator:
         Returns:
             Dict containing scores, winner, turn history, and bingo statistics.
         """
+        _reset_opp_tracker(p1_policy)
+        _reset_opp_tracker(p2_policy)
+
         bag = ScrabbleBag(seed=seed)
         board = [[None for _ in range(15)] for _ in range(15)]
         p1_rack = bag.draw(7)
@@ -142,6 +183,10 @@ class GameSimulator:
         p2_bingos = 0
         p1_invalid = 0
         p2_invalid = 0
+        p1_latencies_ms: List[float] = []
+        p2_latencies_ms: List[float] = []
+        p1_endgame_fallbacks = 0
+        p2_endgame_fallbacks = 0
 
         scoreless_turns = 0
         turn_history = []
@@ -175,11 +220,9 @@ class GameSimulator:
                 lexicon=self.lexicon,
             )
 
-            try:
-                move_p1, meta_p1 = p1_policy(state_p1)
-            except Exception:
-                move_p1 = Move.create_pass()
-                meta_p1 = {"error": "policy_exception"}
+            move_p1, fb_p1 = _invoke_policy(p1_policy, state_p1, p1_latencies_ms)
+            p1_endgame_fallbacks += fb_p1
+            _notify_opponent_move(p2_policy, move_p1)
 
             if move_p1.is_placement:
                 try:
@@ -259,11 +302,9 @@ class GameSimulator:
                 lexicon=self.lexicon,
             )
 
-            try:
-                move_p2, meta_p2 = p2_policy(state_p2)
-            except Exception:
-                move_p2 = Move.create_pass()
-                meta_p2 = {"error": "policy_exception"}
+            move_p2, fb_p2 = _invoke_policy(p2_policy, state_p2, p2_latencies_ms)
+            p2_endgame_fallbacks += fb_p2
+            _notify_opponent_move(p1_policy, move_p2)
 
             if move_p2.is_placement:
                 try:
@@ -344,6 +385,10 @@ class GameSimulator:
             "p2_bingos": p2_bingos,
             "p1_invalid": p1_invalid,
             "p2_invalid": p2_invalid,
+            "p1_mean_ms": float(np.mean(p1_latencies_ms)) if p1_latencies_ms else 0.0,
+            "p2_mean_ms": float(np.mean(p2_latencies_ms)) if p2_latencies_ms else 0.0,
+            "p1_endgame_fallbacks": p1_endgame_fallbacks,
+            "p2_endgame_fallbacks": p2_endgame_fallbacks,
             "total_turns": turn_num,
             "turn_history": turn_history,
             "phase_scores": phase_scores,
@@ -501,6 +546,11 @@ def _run_duplicate_pair_worker(task: Dict[str, Any]) -> Dict[str, Any]:
         p2_ph = res_a.get("phase_scores", {}).get(ph, {}).get("p2", 0) + res_b.get("phase_scores", {}).get(ph, {}).get("p1", 0)
         pair_phase_spreads[ph] = (p1_ph - p2_ph) / 2.0
 
+    p1_mean_move_ms = (res_a.get("p1_mean_ms", 0.0) + res_b.get("p2_mean_ms", 0.0)) / 2.0
+    p2_mean_move_ms = (res_a.get("p2_mean_ms", 0.0) + res_b.get("p1_mean_ms", 0.0)) / 2.0
+    p1_endgame_fallbacks = res_a.get("p1_endgame_fallbacks", 0) + res_b.get("p2_endgame_fallbacks", 0)
+    p2_endgame_fallbacks = res_a.get("p2_endgame_fallbacks", 0) + res_b.get("p1_endgame_fallbacks", 0)
+
     return {
         "pair": task["pair_idx"] + 1,
         "seed": seed,
@@ -516,6 +566,10 @@ def _run_duplicate_pair_worker(task: Dict[str, Any]) -> Dict[str, Any]:
         "p2_pair_total": score_p2_pair,
         "p1_bingos": bingos_p1_pair,
         "p2_bingos": bingos_p2_pair,
+        "p1_mean_move_ms": p1_mean_move_ms,
+        "p2_mean_move_ms": p2_mean_move_ms,
+        "p1_endgame_fallbacks": p1_endgame_fallbacks,
+        "p2_endgame_fallbacks": p2_endgame_fallbacks,
         "net_spread": pair_diff,
         "phase_spreads": pair_phase_spreads,
         "verdict": verdict,
@@ -653,6 +707,10 @@ def run_parallel_duplicate_tournament(
     p2_total_scores = [r["p2_pair_total"] / 2.0 for r in pair_records]
     p1_all_bingos = sum(r.get("p1_bingos", 0) for r in pair_records)
     p2_all_bingos = sum(r.get("p2_bingos", 0) for r in pair_records)
+    p1_mean_move_ms = float(np.mean([r.get("p1_mean_move_ms", 0.0) for r in pair_records])) if pair_records else 0.0
+    p2_mean_move_ms = float(np.mean([r.get("p2_mean_move_ms", 0.0) for r in pair_records])) if pair_records else 0.0
+    p1_endgame_fallbacks = sum(r.get("p1_endgame_fallbacks", 0) for r in pair_records)
+    p2_endgame_fallbacks = sum(r.get("p2_endgame_fallbacks", 0) for r in pair_records)
 
     return {
         "mode": "duplicate",
@@ -674,6 +732,10 @@ def run_parallel_duplicate_tournament(
         "p2_mean_score": float(np.mean(p2_total_scores)) if p2_total_scores else 0.0,
         "p1_bingos_per_game": p1_all_bingos / max(1, actual_pairs * 2),
         "p2_bingos_per_game": p2_all_bingos / max(1, actual_pairs * 2),
+        "p1_mean_move_ms": p1_mean_move_ms,
+        "p2_mean_move_ms": p2_mean_move_ms,
+        "p1_endgame_fallbacks": p1_endgame_fallbacks,
+        "p2_endgame_fallbacks": p2_endgame_fallbacks,
         "net_spread_mean": mean_dup_spread,
         "net_spread_ci95": ci95_dup_spread,
         "t_statistic": t_dup,
