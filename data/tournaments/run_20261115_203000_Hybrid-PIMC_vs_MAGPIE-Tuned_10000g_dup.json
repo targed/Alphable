@@ -28,7 +28,7 @@
     "game_wins": 4997
   },
   "player2": {
-    "name": "Tuned MAGPIE (6 candidates, 30 iterations, -pat, exact endgame)",
+    "name": "Simulation-Enabled Base MAGPIE (6 candidates, 30 iterations, -pat, exact endgame)",
     "short_name": "MAGPIE-Tuned",
     "spec": "magpie-tuned",
     "checkpoint_file": null,

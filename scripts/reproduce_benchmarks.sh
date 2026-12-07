@@ -18,9 +18,9 @@ Usage:
   ./scripts/reproduce_benchmarks.sh [OPTION] [ARGUMENTS...]
 
 Options:
-  --verify, -v                 Verify published statistical claims using the 10,000-game dataset (default, instant)
-  --hybrid-vs-tuned [GAMES]    Run duplicate tournament: Hybrid PIMC vs Maximally Tuned MAGPIE (default: 40 games / 20 pairs)
-  --hybrid-smoke               Run quick 4-game smoke test: Hybrid PIMC vs Maximally Tuned MAGPIE (~45 seconds)
+  --verify, -v                 Verify published statistical claims using the 10k-scale duplicate datasets (default, instant)
+  --hybrid-vs-tuned [GAMES]    Run duplicate tournament: Hybrid PIMC vs Simulation-Enabled MAGPIE (default: 40 games / 20 pairs)
+  --hybrid-smoke               Run quick 4-game smoke test: Hybrid PIMC vs Simulation-Enabled MAGPIE (~45 seconds)
   --smoke-test, -s             Run 4-game duplicate smoke test: V4 Champion vs 1-ply Base MAGPIE (~1 minute)
   --run-tournament [G] [M] [O] Run flexible duplicate tournament:
                                [G] Games count (default: 40)
@@ -29,11 +29,11 @@ Options:
   --help, -h                   Show this help message
 
 Model Presets:
-  hybrid-pimc                  SOTA Hybrid Engine (Native C PIMC rollouts + Cross-Attention Value Re-Ranking)
+  hybrid-pimc                  Hybrid PIMC Engine (Native C PIMC rollouts + Cross-Attention Value Re-Ranking)
   latest / champion            Alphable V4 Champion 2-Ply BAMS
   v4-pat                       V4 2-Ply BAMS with PAT candidate generator
   5-frontiers                  V4 5-Frontiers integrated search
-  magpie-tuned                 Maximally Tuned Base MAGPIE (-pat CSW24, C PIMC, exact endgame)
+  magpie-tuned                 Simulation-Enabled MAGPIE (6x30, -pat CSW24, C PIMC, exact endgame)
   magpie                       Default 1-ply Static KLV Base MAGPIE
 
 Examples:
@@ -56,7 +56,7 @@ case "${MODE}" in
         ;;
     --hybrid-vs-tuned)
         GAMES="${2:-40}"
-        echo "=== Running Hybrid PIMC vs Maximally Tuned MAGPIE Duplicate Tournament (${GAMES} games) ==="
+        echo "=== Running Hybrid PIMC vs Simulation-Enabled MAGPIE Duplicate Tournament (${GAMES} games) ==="
         "${PYTHON_EXEC}" "${REPO_ROOT}/cli.py" tournament --model hybrid-pimc --opponent magpie-tuned --games "${GAMES}" --duplicate
         ;;
     --smoke-test|-s)

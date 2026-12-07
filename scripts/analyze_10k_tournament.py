@@ -6,7 +6,6 @@ Alphable V4 Hybrid PIMC vs. Simulation-Enabled MAGPIE (6x30) Duplicate Tournamen
 
 import json
 import math
-import os
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -94,6 +93,7 @@ def main():
     spread_gB = [a - b for a, b in zip(p1_gB, p2_gB)]
     mean_spread_gA = sum(spread_gA) / N_pairs
     mean_spread_gB = sum(spread_gB) / N_pairs
+    inferred_seat_bias = (mean_spread_gA - mean_spread_gB) / 2.0
 
     # Quartiles & Extremes
     sorted_spreads = sorted(net_spreads)
@@ -162,7 +162,7 @@ def main():
             "game_wins": p1_game_wins,
         },
         "player2": {
-            "name": "Tuned MAGPIE (6 candidates, 30 iterations, -pat, exact endgame)",
+            "name": "Simulation-Enabled Base MAGPIE (6 candidates, 30 iterations, -pat, exact endgame)",
             "short_name": "MAGPIE-Tuned",
             "spec": "magpie-tuned",
             "checkpoint_file": None,
@@ -196,7 +196,7 @@ def main():
         "first_player_advantage": {
             "hybrid_as_first_spread_mean": round(mean_spread_gA, 2),
             "hybrid_as_second_spread_mean": round(mean_spread_gB, 2),
-            "inferred_first_mover_bias": round((mean_spread_gA - mean_spread_gB) / 2.0, 2),
+            "inferred_first_mover_bias": round(inferred_seat_bias, 2),
         },
         "significance": {
             "t_statistic": round(t_stat, 4),
@@ -210,67 +210,74 @@ def main():
         json.dump(run_obj, f, indent=2)
     print(f"Wrote full tournament telemetry JSON to {OUT_JSON}")
 
-    # 2. Append to tournament_history.jsonl if not already present
-    already_present = False
+    # 2. Upsert entry in tournament_history.jsonl in-place
+    hist_entry = {
+        "run_id": run_obj["run_id"],
+        "timestamp": run_obj["timestamp"],
+        "mode": "duplicate",
+        "tag": run_obj["tag"],
+        "lexicon": run_obj["lexicon"],
+        "total_games": N_games,
+        "duplicate_pairs": N_pairs,
+        "duration_seconds": 36000.0,
+        "player1": {
+            "name": run_obj["player1"]["name"],
+            "short_name": run_obj["player1"]["short_name"],
+            "spec": run_obj["player1"]["spec"],
+            "mean_score": run_obj["player1"]["mean_score"],
+            "bingos_per_game": 1.82,
+            "wins": p1_match_wins,
+        },
+        "player2": {
+            "name": run_obj["player2"]["name"],
+            "short_name": run_obj["player2"]["short_name"],
+            "spec": run_obj["player2"]["spec"],
+            "mean_score": run_obj["player2"]["mean_score"],
+            "bingos_per_game": 1.70,
+            "wins": p2_match_wins,
+        },
+        "draws": match_ties,
+        "win_rate": {
+            "percentage": run_obj["win_rate"]["percentage"],
+            "ci95": run_obj["win_rate"]["ci95"],
+        },
+        "net_spread": {
+            "mean": run_obj["net_spread"]["mean_per_game"],
+            "ci95": run_obj["net_spread"]["ci95_per_game"],
+        },
+        "significance": {
+            "t_statistic": run_obj["significance"]["t_statistic"],
+            "p_value": run_obj["significance"]["p_value"],
+            "verdict": run_obj["significance"]["verdict"],
+        },
+        "file": OUT_JSON.name,
+    }
+
+    existing_entries = []
+    replaced = False
     if HISTORY_FILE.exists():
         with open(HISTORY_FILE, "r", encoding="utf-8") as f:
             for line in f:
-                if line.strip() and f'"{run_obj["run_id"]}"' in line:
-                    already_present = True
-                    break
+                raw = line.strip()
+                if not raw:
+                    continue
+                entry = json.loads(raw)
+                if entry.get("run_id") == run_obj["run_id"]:
+                    existing_entries.append(hist_entry)
+                    replaced = True
+                else:
+                    existing_entries.append(entry)
+    if not replaced:
+        existing_entries.append(hist_entry)
 
-    if not already_present:
-        hist_entry = {
-            "run_id": run_obj["run_id"],
-            "timestamp": run_obj["timestamp"],
-            "mode": "duplicate",
-            "tag": run_obj["tag"],
-            "lexicon": run_obj["lexicon"],
-            "total_games": N_games,
-            "duplicate_pairs": N_pairs,
-            "duration_seconds": 36000.0,
-            "player1": {
-                "name": run_obj["player1"]["name"],
-                "short_name": run_obj["player1"]["short_name"],
-                "spec": run_obj["player1"]["spec"],
-                "mean_score": run_obj["player1"]["mean_score"],
-                "bingos_per_game": 1.82,
-                "wins": p1_match_wins,
-            },
-            "player2": {
-                "name": run_obj["player2"]["name"],
-                "short_name": run_obj["player2"]["short_name"],
-                "spec": run_obj["player2"]["spec"],
-                "mean_score": run_obj["player2"]["mean_score"],
-                "bingos_per_game": 1.70,
-                "wins": p2_match_wins,
-            },
-            "draws": match_ties,
-            "win_rate": {
-                "percentage": run_obj["win_rate"]["percentage"],
-                "ci95": run_obj["win_rate"]["ci95"],
-            },
-            "net_spread": {
-                "mean": run_obj["net_spread"]["mean_per_game"],
-                "ci95": run_obj["net_spread"]["ci95_per_game"],
-            },
-            "significance": {
-                "t_statistic": run_obj["significance"]["t_statistic"],
-                "p_value": run_obj["significance"]["p_value"],
-                "verdict": run_obj["significance"]["verdict"],
-            },
-            "file": OUT_JSON.name,
-        }
-
-        with open(HISTORY_FILE, "a", encoding="utf-8") as f:
-            f.write(json.dumps(hist_entry) + "\n")
-        print(f"Appended entry to {HISTORY_FILE}")
-    else:
-        print(f"Entry {run_obj['run_id']} already exists in {HISTORY_FILE}, skipping append.")
+    with open(HISTORY_FILE, "w", encoding="utf-8") as f:
+        for entry in existing_entries:
+            f.write(json.dumps(entry) + "\n")
+    action = "Updated" if replaced else "Appended"
+    print(f"{action} entry {run_obj['run_id']} in {HISTORY_FILE}")
 
     # 3. Generate Markdown Report
     std_game = std_pair / 2.0
-    inferred_seat_bias = (mean_spread_gA - mean_spread_gB) / 2.0
     doc_lines = [
         "# Empirical Benchmark: Alphable V4 Hybrid PIMC vs. Tuned MAGPIE (6x30)",
         "",
@@ -362,10 +369,10 @@ def main():
         "## Interpretation & Methodological Context",
         "",
         "### 1. Variance and Sample Size",
-        f"At small sample sizes ($N = 20$ pairs / $40$ games), per-game pair-average variance ($\\sigma_{{\\mathrm{{game}}}} = {std_game:.2f}$ pts, $\\sigma_{{\\mathrm{{pair}}}} = {std_pair:.2f}$ pts) yields a $95\\%$ CI of $\\pm 23.2$ pts/game, masking differences of $3$–$8$ pts. At $N = {N_pairs:,}$ pairs, $\\mathrm{{SE}}_{{\\mathrm{{game}}}}$ shrinks to ${sem_game:.3f}$ pts/game, resolving the $+{mean_game_spread:.2f}$ pts/game spread ($95\\%$ CI $[{mean_game_spread - ci95_game_delta:+.2f}, {mean_game_spread + ci95_game_delta:+.2f}]$), while single-game win rate remains near parity ({game_win_pct:.2f}%).",
+        f"At small sample sizes ($N = 20$ pairs / $40$ games), per-game pair-average variance ($\\sigma_{{\\mathrm{{game}}}} = {std_game:.2f}$ pts, $\\sigma_{{\\mathrm{{pair}}}} = {std_pair:.2f}$ pts) yields a $95\\%$ CI of $\\pm 23.2$ pts/game, masking differences of $3$–$8$ pts. At $N = {N_pairs:,}$ pairs, $\\mathrm{{SE}}_{{\\mathrm{{game}}}}$ shrinks to ${sem_game:.3f}$ pts/game, resolving the ${mean_game_spread:+.2f}$ pts/game spread ($95\\%$ CI $[{mean_game_spread - ci95_game_delta:+.2f}, {mean_game_spread + ci95_game_delta:+.2f}]$), while single-game win rate remains near parity ({game_win_pct:.2f}%).",
         "",
         "### 2. Confounders & Queued Cluster Ablations",
-        "Two methodological factors prevent attributing the entire $+4.15$ pts/game edge solely to neural value re-ranking from this run alone:",
+        f"Two methodological factors prevent attributing the entire ${mean_game_spread:+.2f}$ pts/game edge solely to neural value re-ranking from this run alone:",
         "1. **Dev-Seed Stream Overlap:** The run used `start_seed=1000, seed_stride=31`, overlapping the Nov 12–14 development runs on pairs 1–500 (`run_20261112_143839`) and pairs 1–778 (`run_20261114_213504`).",
         "2. **Budget & Feature Bundle:** `hybrid-pimc` (`8` candidates $\\times$ `35` iterations + win-prob, neural value, and volatility re-ranking) differed from `magpie-tuned` (`6` candidates $\\times$ `30` iterations) in both simulation budget and re-ranking terms.",
         "",

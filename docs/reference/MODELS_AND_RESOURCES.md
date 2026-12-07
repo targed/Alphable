@@ -15,7 +15,8 @@ Alphable separates neural weights from search policies. Several presets share th
 - **`magpie` vs. `magpie-pat` vs. `magpie-tuned`**:
   - `magpie` (`static-magpie`): 1-ply static KLV leave equity top move (`-pat` off, no simulation, no endgame solver).
   - `magpie-pat`: 1-ply static KLV + `-pat CSW24` positional adjustment.
-  - `magpie-tuned`: Maximally Tuned Base MAGPIE combining `-pat CSW24`, native C PIMC rollouts (`sim_iterations=30`), and exact alpha-beta endgame solving.
+  - `magpie-tuned`: Simulation-Enabled MAGPIE combining `-pat CSW24`, native C PIMC rollouts (`sim_iterations=30`, `max_candidates=6`), and exact alpha-beta endgame solving.
+  - `magpie-matched`: Compute-matched Simulation-Enabled MAGPIE (`sim_iterations=35`, `max_candidates=8`, `-pat CSW24`, exact endgame).
 
 ---
 
@@ -35,9 +36,9 @@ alphable/models/checkpoints/
 
 | Checkpoint File | Size | Architecture | State Vector | Training Setup | Status |
 | :--- | :---: | :--- | :---: | :--- | :--- |
-| [`v4_value_net_best.pt`](file:///home/targed/Documents/Git/Alphable/alphable/models/checkpoints/v4_value_net_best.pt) | 52.6 MB | ResNet-18 + Cross-Attention (32 channels, 512-dim embedding, 8 heads) | 64 dims | Supervised distillation on 10,000+ grandmaster games with normalized equity targets. Full optimizer state archived in `v4_value_net_best_full_training.pt`. | Production default for `latest`, `v4-pat`, `hybrid-pimc`, `5-frontiers`, and `scaled`. |
+| [`v4_value_net_best.pt`](file:///home/targed/Documents/Git/Alphable/alphable/models/checkpoints/v4_value_net_best.pt) | 52.6 MB | ResNet-18 + Cross-Attention (32 channels, 512-dim embedding, 8 heads) | 64 dims | Supervised distillation (Huber loss $\delta = 0.1$) on 25,409 Macondo-annotated Woogles.io positions. Full optimizer state archived in `v4_value_net_best_full_training.pt`. | Production default for `latest`, `v4-pat`, `hybrid-pimc`, `5-frontiers`, and `scaled`. |
 | [`v4_value_net_rl_gen1.pt`](file:///home/targed/Documents/Git/Alphable/alphable/models/checkpoints/v4_value_net_rl_gen1.pt) | 52.9 MB | ResNet-18 + Cross-Attention | 64 dims | Policy-gradient fine-tuning against anchored teacher weights ($D_{\text{KL}}$ penalty) to prevent policy collapse. | Selectable via `--model rl-gen1`. |
-| [`v4_belief_net_best.pt`](file:///home/targed/Documents/Git/Alphable/alphable/models/checkpoints/v4_belief_net_best.pt) | 366 KB | Bayesian Dirichlet-Multinomial Estimator | 27 dims | Unseen tile pool tracking combined with negative-evidence updates from opponent plays. | Active belief tracker used across BAMS searches. |
+| [`v4_belief_net_best.pt`](file:///home/targed/Documents/Git/Alphable/alphable/models/checkpoints/v4_belief_net_best.pt) | 366 KB | Bayesian Dirichlet-Multinomial Estimator | 27 dims | Unseen tile pool tracking combined with negative-evidence updates from opponent plays. | Active belief tracker used in standalone BAMS searches (not active in `hybrid-pimc`). |
 
 ---
 
@@ -47,16 +48,17 @@ Checkpoints can be paired with any search preset using `--model <preset>` and `-
 
 | Preset Key (Aliases) | Canonical Name | `-pat` | Search Method | Volatility ($w$) | Notes |
 | :--- | :--- | :---: | :--- | :---: | :--- |
-| **`latest`** (`champion`, `calibrated`, `oracle`) | Scaled 2-Ply + Volatility (Champion) | Off | 2-Ply BAMS ($K=15, N=24$; 2-ply $K=8, N=14$) | $w=0.4$ | Default BAMS preset; won Benchmark 1 vs `magpie` (+7.06 pts/game over 10k games). |
+| **`latest`** (`champion`, `calibrated`, `oracle`) | Scaled 2-Ply + Volatility (Champion) | Off | 2-Ply BAMS ($K=15, N=24$; 2-ply $K=8, N=14$) | $w=0.4$ | Default BAMS preset; won Benchmark 1 vs `magpie` (+7.06 pts/game over 5,000 pairs / 10,000 games). |
 | **`v4-pat`** (`champion-pat`, `latest-pat`) | Scaled 2-Ply + PAT Generator | On | 2-Ply BAMS ($K=15, N=24$; 2-ply $K=8, N=14$) | $w=0.4$ | Identical to `latest` except `-pat CSW24` is active during candidate generation. |
-| **`hybrid-pimc`** (`pimc`, `hybrid`, `v4-hybrid`, `sota`) | Hybrid PIMC (Native Sim + Neural Re-Rank) | On | C PIMC (35 iters) + Value Net Re-Ranking + Exact Endgame | $w=0.4$ | Strongest preset; won Benchmark 2 vs `magpie-tuned` (+4.15 pts/game over 9,998 games). |
+| **`hybrid-pimc`** (`pimc`, `hybrid`, `v4-hybrid`, `sota`) | Hybrid PIMC (Native Sim + Neural Re-Rank) | On | C PIMC (8 cands $\times$ 35 iters) + Win-Prob/Value Net Re-Ranking + Exact Endgame | $w=0.4$ | Primary hybrid preset; evaluated in Benchmark 2 vs `magpie-tuned` (+4.15 pts/game over 4,999 pairs / 9,998 games). |
 | **`5-frontiers`** (`frontiers`, `frontier`) | 5-Frontiers Champion | Off | 2-Ply BAMS ($K=15, N=24$; 2-ply $K=6, N=12$) | Off | Earlier 1,000-game benchmark preset (54.2% WR, +9.8 pts vs `magpie`). |
 | **`rl-gen1`** (`rl`, `self-play`) | RL Gen-1 Policy | Off | 2-Ply BAMS ($K=15, N=24$; 2-ply $K=8, N=14$) | $w=0.4$ | Uses `v4_value_net_rl_gen1.pt`. |
 | **`scaled`** (`deep-scaled`, `deep`) | Deep Scaled 2-Ply | Off | 2-Ply BAMS ($K=20, N=32$; 2-ply $K=12, N=20$) | $w=0.4$ | Higher-depth analytical search profile. |
 | **`v4-baseline`** (`baseline`) | 1-Ply Search Baseline | Off | 1-Ply BAMS ($K=10, N=16$) | Off | Reference 1-ply BAMS baseline (no 2-ply nesting or pre-endgame parity). |
 | **`static-magpie`** (`magpie`) | Base MAGPIE (KLV Static) | Off | 1-Ply Static KLV | Off | Classical C baseline used in Benchmark 1. |
 | **`magpie-pat`** (`pat-magpie`) | Base MAGPIE + PAT | On | 1-Ply Static KLV + `-pat` | Off | Positional-adjusted 1-ply C baseline. |
-| **`magpie-tuned`** (`tuned-magpie`, `magpie-max`, `magpie-sim`) | Maximally Tuned Base MAGPIE | On | Native C PIMC (30 iters) + Exact Endgame | Off | Classical SOTA baseline used in Benchmark 2. |
+| **`magpie-tuned`** (`tuned-magpie`, `magpie-max`, `magpie-sim`) | Simulation-Enabled MAGPIE (6x30) | On | Native C PIMC (6 cands $\times$ 30 iters) + Exact Endgame | Off | Classical simulation baseline used in Benchmark 2. |
+| **`magpie-matched`** | Compute-Matched Simulation-Enabled MAGPIE (8x35) | On | Native C PIMC (8 cands $\times$ 35 iters) + Exact Endgame | Off | Compute-matched baseline queued in `slurm/submit_ablation_suite.sh`. |
 
 ---
 
@@ -78,7 +80,7 @@ python cli.py models
 # Benchmark 1 matchup (10,000-game duplicate vs 1-ply Base MAGPIE):
 python cli.py tournament --model latest --opponent magpie --games 10000 --duplicate
 
-# Benchmark 2 matchup (Hybrid PIMC vs Maximally Tuned MAGPIE):
+# Benchmark 2 matchup (Hybrid PIMC vs Simulation-Enabled MAGPIE):
 python cli.py tournament --model hybrid-pimc --opponent magpie-tuned --games 10000 --duplicate --parallel --workers 24
 
 # Quick model-vs-model comparison:
