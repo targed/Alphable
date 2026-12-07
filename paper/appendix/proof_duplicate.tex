@@ -1,28 +1,28 @@
 \subsection{Formal Proof of Duplicate Tournament Seat and Tile Bias Cancellation}
 \label{app:proof_duplicate}
 
-To demonstrate that the paired duplicate tournament format strictly isolates algorithmic superiority from seat advantage and tile draw luck, we formulate the score decomposition theorem.
+To formalize when paired duplicate tournaments isolate algorithmic skill differences from seat advantage and tile draw luck, we state the score decomposition under an additive zero-interaction model.
 
-\begin{theorem}[Exact Algebraic Cancellation of Duplicate Tournament Confounders]
+\begin{theorem}[Algebraic Cancellation Under Additive Score Decomposition]
 \label{thm:duplicate_cancellation}
-Let $\mu_i$ denote the true asymptotic skill level of agent $i \in \{1, 2\}$. Let $\sigma \sim \mathcal{U}(\mathrm{Permutations}(100))$ denote a pseudo-random permutation of the 100-tile Scrabble bag. Then the expected duplicate pair differential satisfies:
+Let $\mu_i$ denote the true asymptotic skill level of agent $i \in \{1, 2\}$, and let $\sigma \sim \mathcal{U}(\mathrm{Permutations}(100))$ denote a uniform random permutation of the 100-tile Scrabble bag. Suppose individual game scores obey the additive zero-interaction decomposition $S_{i, j}(\sigma) = \mu_i + \mathrm{Seat}_j + \mathcal{L}_j(\sigma) + \epsilon_{i, j}(\sigma)$ with zero-mean residuals $\E_\sigma[\epsilon_{i, j}(\sigma)] = 0$ and no agent-by-seat or agent-by-tile interaction terms. Then the expected duplicate pair differential satisfies:
 \begin{equation}
     \E_\sigma [\Delta_{\mathrm{pair}}(\sigma)] = \mu_1 - \mu_2
 \end{equation}
 \end{theorem}
 
 \begin{proof}
-\textbf{Step 1: Generalized Linear Decomposition of Game Scores.}
-In any individual game of tournament Scrabble, the final point score achieved by agent $i$ playing from seat $j \in \{1, 2\}$ under tile bag permutation $\sigma$ can be decomposed into four additive components:
+\textbf{Step 1: Additive Zero-Interaction Decomposition.}
+Under the assumed additive model, the final point score achieved by agent $i$ playing from seat $j \in \{1, 2\}$ under tile bag permutation $\sigma$ is decomposed into four components without cross-terms between agent identity $i$ and seat $j$ or bag order $\sigma$:
 \begin{equation}
     S_{i, j}(\sigma) = \mu_i + \mathrm{Seat}_j + \mathcal{L}_j(\sigma) + \epsilon_{i, j}(\sigma)
 \end{equation}
 where:
 \begin{itemize}
     \item $\mu_i \in \mathbb{R}$ represents the intrinsic algorithmic equity contribution of agent $i$.
-    \item $\mathrm{Seat}_j \in \mathbb{R}$ represents the first-mover advantage ($\mathrm{Seat}_1 > \mathrm{Seat}_2$).
+    \item $\mathrm{Seat}_j \in \mathbb{R}$ represents the first-mover seat bias ($\mathrm{Seat}_1 > \mathrm{Seat}_2$).
     \item $\mathcal{L}_j(\sigma) \in \mathbb{R}$ represents the intrinsic point equity of tiles dealt to seat $j$ under permutation $\sigma$.
-    \item $\epsilon_{i, j}(\sigma)$ represents the zero-mean interaction residual ($E_\sigma[\epsilon_{i, j}(\sigma)] = 0$).
+    \item $\epsilon_{i, j}(\sigma)$ represents the zero-mean game-trajectory residual ($\E_\sigma[\epsilon_{i, j}(\sigma)] = 0$).
 \end{itemize}
 
 \textbf{Step 2: Score Margins Across Paired Duplicate Games.}
@@ -62,5 +62,5 @@ Taking expectations over uniform bag permutations $\sigma \sim \mathcal{U}(\math
 \begin{equation}
     \E_\sigma [\Delta_{\mathrm{pair}}(\sigma)] = \mu_1 - \mu_2 + \E_\sigma [\bar{\epsilon}(\sigma)] = \mu_1 - \mu_2
 \end{equation}
-This concludes the proof: the paired duplicate format algebraically purges both first-mover seat bias and tile allocation luck.
+Thus, under the assumed additive zero-interaction model, paired duplicate play cancels first-order seat bias and bag-allocation luck in expectation. However, trajectory divergence between Game~A and Game~B leaves substantial residual variance in $\bar{\epsilon}(\sigma)$ (empirically, pair-sum score standard deviations of $\sigma_{\mathrm{pair}} = 114.17\text{ pts}$ in Benchmark~1 and $\sigma_{\mathrm{pair}} = 105.66\text{ pts}$ in Benchmark~2, corresponding to per-game pair average SDs of $57.08\text{ pts}$ and $52.83\text{ pts}$), which necessitates multi-thousand-pair samples to resolve small mean differences.
 \end{proof}

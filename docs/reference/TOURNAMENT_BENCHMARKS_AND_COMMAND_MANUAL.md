@@ -16,14 +16,14 @@ Our evaluation covers two 10,000-game paired duplicate tournaments (CSW24 lexico
      python cli.py tournament --model latest --opponent magpie --games 10000 --duplicate
      ```
    - **Run ID / Telemetry:** `run_20261016_155029` ([`data/tournaments/run_20261016_155029_V4-Champion_vs_Base-MAGPIE_10000g_dup.json`](file:///home/targed/Documents/Git/Alphable/data/tournaments/run_20261016_155029_V4-Champion_vs_Base-MAGPIE_10000g_dup.json))
-   - **Result:** 5,000 duplicate pairs (10,000 games), $2,746\text{W} - 2,183\text{L} - 71\text{D}$, **55.63% match win rate**, **+7.06 pts/game** ($t = 8.7489$, $p = 2.900 \times 10^{-18}$).
-   - **Takeaway:** 2-ply BAMS beats 1-ply static KLV heuristics, mainly by winning pre-endgame and endgame play (+17.67 pts combined).
+   - **Result:** 5,000 duplicate pairs (10,000 games), $2,746\text{W} - 2,183\text{L} - 71\text{D}$, **55.63% match win rate**, **+7.06 pts/game** ($\sigma_{\mathrm{game}} = 57.08$, $\sigma_{\mathrm{pair}} = 114.17$, $t = 8.7489$, $p = 2.900 \times 10^{-18}$).
+   - **Takeaway:** 2-ply BAMS outperforms 1-ply static KLV heuristics across all five 1,000-pair blocks. Benchmark 1 did not record per-phase spreads; an exploratory 40-pair phase probe (`run_20261109_171805`, overall $+13.7$ pts, $p = 0.1522$) suggested $+17.67 \pm 7.85$ pts in late-game vs.\ $-4.00 \pm 7.12$ in early/midgame, with a full 5,000-pair `phase-10k` run queued in `slurm/submit_ablation_suite.sh`.
 
 2. **Parameter Ceiling Audit (`latest` vs. `magpie-tuned`)**
-   - When MAGPIE's native C PIMC rollouts (~98k nps), `-pat CSW24`, and exact alpha-beta endgame solver are turned on (`magpie-tuned`), `magpie-tuned` beats `magpie` by $+63.02$ pts (20 pairs, $t = 4.54$) and beats standalone 2-ply BAMS (`latest`) by **46.48 pts/game** (20 pairs, 20% win rate).
-   - Enabling `-pat CSW24` inside BAMS (`--model v4-pat`) adds $+2.05$ pts over `latest`, but Python 2-ply search still cannot match native C rollout depth.
+   - When MAGPIE's native C PIMC rollouts (`6` cands $\times$ `30` iters, ~98k nps), `-pat CSW24`, and exact alpha-beta endgame solver are turned on (`magpie-tuned`), `magpie-tuned` beats `magpie` by $+63.02$ pts (20 pairs, $t = 4.54$) and beats standalone 2-ply BAMS (`latest`) by **46.48 pts/game** (20 pairs, 20% win rate, $t = -3.72$, 95% CI $[-72.65, -20.30]$).
+   - Enabling `-pat CSW24` inside BAMS (`--model v4-pat`) adds $+2.05$ pts over `latest` (10 pairs, $p = 0.93$), and Python 2-ply search cannot match native C rollout depth.
 
-3. **Benchmark 2: Hybrid PIMC (`hybrid-pimc`) vs. Maximally Tuned MAGPIE (`magpie-tuned`)**
+3. **Benchmark 2: Hybrid PIMC (`hybrid-pimc`, 8x35 + re-ranking) vs. Simulation-Enabled MAGPIE (`magpie-tuned`, 6x30)**
    - **Command (run on Missouri S&T "The Mill" cluster via [`slurm/submit_tournament.slurm`](file:///home/targed/Documents/Git/Alphable/slurm/submit_tournament.slurm)):**
      ```bash
      python -u cli.py tournament \
@@ -38,8 +38,8 @@ Our evaluation covers two 10,000-game paired duplicate tournaments (CSW24 lexico
          --lexicon CSW24
      ```
    - **Run ID / Telemetry:** `run_20261115_203000` ([`data/tournaments/run_20261115_203000_Hybrid-PIMC_vs_MAGPIE-Tuned_10000g_dup.json`](file:///home/targed/Documents/Git/Alphable/data/tournaments/run_20261115_203000_Hybrid-PIMC_vs_MAGPIE-Tuned_10000g_dup.json))
-   - **Result:** 4,999 duplicate pairs (9,998 games), $2,652\text{W} - 2,322\text{L} - 25\text{D}$, **53.30% match win rate**, **+4.15 pts/game** ($+41,474$ total net points, $t = 5.5517$, $p = 2.83 \times 10^{-8}$, 5.55$\sigma$).
-   - **Takeaway:** Both sides used MAGPIE's C PIMC simulation, `-pat CSW24`, and exact endgame solver. Adding Alphable's Cross-Attention Value Network re-ranking and volatility margin control produced the +4.15 pts/game edge, driven by opening initiative (+20.48 pts in Game A) and second-seat defense (limiting `magpie-tuned` to +12.18 pts in Game B).
+   - **Result:** 4,999 duplicate pairs (9,998 games; pair 4875 missing from SLURM recovery), $2,652\text{W} - 2,322\text{L} - 25\text{D}$ (**53.30% pair match win rate**), $4,997\text{W} - 4,961\text{L} - 40\text{D}$ (**50.18% game-level win rate**), **+4.15 pts/game** ($+41,474$ total net points, $\sigma_{\mathrm{game}} = 52.83$, $\sigma_{\mathrm{pair}} = 105.66$, $\mathrm{SE}_{\mathrm{game}} = 0.747$, $t = 5.5517$, $p = 2.83 \times 10^{-8}$).
+   - **Takeaway & Scope:** Game A ($+20.48$ pts) and Game B ($-12.18$ pts) decompose additively into $+4.15$ pts/game average margin $\pm 16.33$ pts/game first-mover seat bias. Because this run used the `start_seed=1000, seed_stride=31` stream (overlapping Nov 12–14 dev runs on pairs 1–500 and 1–778) and paired `8x35` + win-prob/neural/volatility re-ranking against `6x30` `magpie-tuned`, five disjoint 5,000-pair cluster jobs (`heldout-matched`, `ablation-neural`, `ablation-wp-vol`, `ablation-belief`, `phase-10k`; `START_SEED` `200000`–`400000`) are queued in [`slurm/submit_ablation_suite.sh`](file:///home/targed/Documents/Git/Alphable/slurm/submit_ablation_suite.sh).
 
 ---
 
@@ -55,7 +55,7 @@ python cli.py models
 
 ### B. Head-to-Head Tournament Series vs Baselines
 ```bash
-# 1. Hybrid PIMC vs Maximally Tuned MAGPIE (40 games, duplicate):
+# 1. Hybrid PIMC vs Simulation-Enabled MAGPIE (40 games, duplicate):
 python cli.py tournament --model hybrid-pimc --opponent magpie-tuned --games 40 --duplicate
 
 # 2. 1,000-game duplicate tournament vs 1-Ply Base MAGPIE (KLV static baseline):

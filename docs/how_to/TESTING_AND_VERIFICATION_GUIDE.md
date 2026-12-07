@@ -247,7 +247,7 @@ for pair in data["details"][:5]:
     print(f"  Endgame Net:     {pair['phase_scores_p1']['endgame'] - pair['phase_scores_p2']['endgame']} pts")
 ```
 
-This telemetry reveals whether an engine wins through early board scoring or late-game bag management. In Alphable V4, opening and midgame turns run at slight deficits ($-4.00$ pts total), while late-game bag parity and exact endgame lookahead generate a $+17.67$ point advantage.
+This telemetry reveals whether an engine wins through early board scoring or late-game bag management. In an exploratory 40-pair (80-game) phase-instrumented probe (`run_20261109_171805`, overall $+13.7$ pts, 95% CI $[-4.7, +32.0]$, $p = 0.1522$ — statistically inconclusive overall), opening and midgame turns averaged $-4.00 \pm 7.12$ pts while pre-endgame and endgame combined for $+17.67 \pm 7.85$ pts. Benchmark 1's 10,000-game telemetry did not record per-phase spreads; a 5,000-pair phase-instrumented sweep (`phase-10k`, `START_SEED=400000`) is queued in `slurm/submit_ablation_suite.sh`.
 
 ---
 
@@ -262,9 +262,9 @@ Alphable provides a tournament engine with four operational testing tiers depend
 | Tier / Level | Game Count | Duplicate Pairs | Runtime | Recommended Use Case |
 | :--- | :---: | :---: | :---: | :--- |
 | **Level 1: Smoke Test** | 4 games | 2 pairs | ~45 seconds | Sanity check during development. Confirms move generation, C bindings, and value net inference communicate without errors. |
-| **Level 2: Evaluation Benchmark** | 40 games | 20 pairs | ~8 minutes | Validation of algorithmic changes. Yields initial net spread and win-rate directionality. |
-| **Level 3: Statistical Benchmark** | 100–500 games | 50–250 pairs | 20–90 minutes | Detects moderate effect sizes ($\Delta \ge 5$ pts) with Wilson 95% confidence intervals ($\pm 4–8\%$). |
-| **Level 4: Grandmaster Verification** | 1,000–10,000 games | 500–5,000 pairs | Multi-hour / Overnight | Publication-grade proof with narrow confidence intervals ($\pm 0.8$ pts) and $p < 10^{-15}$. |
+| **Level 2: Evaluation Benchmark** | 40 games | 20 pairs | ~8 minutes | Screening for large effects (e.g., $>25$ pts/game). Note that 95% CIs span $\pm 23.2$ pts/game, masking 3–8 pt margins. |
+| **Level 3: Statistical Benchmark** | 100–500 games | 50–250 pairs | 20–90 minutes | Detects moderate effect sizes ($\Delta \ge 5$–$10$ pts) with narrower confidence intervals. |
+| **Level 4: Large-Scale Benchmark** | 1,000–10,000 games | 500–5,000 pairs | Multi-hour / Overnight | High-precision evaluation with narrow confidence intervals ($\pm 0.8$ pts/game). |
 
 ---
 
@@ -274,12 +274,13 @@ Pass any of the following keys to `--model` (Player 1) or `--opponent` (Player 2
 
 | Preset Key | Aliases | Description | Engine Type |
 | :--- | :--- | :--- | :--- |
-| **`hybrid-pimc`** | `sota`, `pimc`, `v4-hybrid` | Native C PIMC simulation (~98k nps) + Cross-Attention Value Net re-ranking | Hybrid C/Neural (SOTA) |
+| **`hybrid-pimc`** | `sota`, `pimc`, `v4-hybrid` | Native C PIMC simulation (`8` cands $\times$ `35` iters, ~98k nps) + win-prob, Cross-Attention Value Net, and volatility re-ranking | Hybrid C/Neural |
 | **`latest`** | `champion`, `calibrated` | Alphable V4 Champion 2-ply BAMS with neural value network and Bayesian belief tracking | Python / PyTorch BAMS |
 | **`v4-pat`** | `champion-pat` | V4 Champion 2-ply BAMS with PAT-enhanced candidate generator | Python / PyTorch BAMS |
 | **`5-frontiers`** | `frontier-v4` | Full 5-frontiers search (nested 2-ply, belief tracking, pre-endgame, endgame) | Python / PyTorch BAMS |
 | **`rl-gen1`** | `rl` | V4 fine-tuned via self-play reinforcement learning | Python / PyTorch BAMS |
-| **`magpie-tuned`** | `magpie-sim`, `tuned-magpie` | Maximally Tuned Base MAGPIE (`-pat CSW24`, C PIMC simulation, exact endgame) | Native C Benchmark |
+| **`magpie-tuned`** | `magpie-sim`, `tuned-magpie` | Simulation-Enabled MAGPIE (`-pat CSW24`, `6` cands $\times$ `30` iters C PIMC, exact endgame) | Native C Benchmark |
+| **`magpie-matched`** | None | Compute-Matched Simulation MAGPIE (`-pat CSW24`, `8` cands $\times$ `35` iters C PIMC, exact endgame) | Native C Benchmark |
 | **`magpie`** | `base-magpie` | Default 1-ply Static KLV Base MAGPIE | Native C Baseline |
 | **`v3-resnet`** | `v3` | Alphable V3 Macondo ResNet Champion (63 dims) | Legacy PyTorch |
 | **`v3-transformer`** | None | Alphable V3 SmolLM2-135M Autoregressive Transformer candidate ranker | Legacy HuggingFace |

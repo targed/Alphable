@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Comprehensive Analysis and Report Generator for the 10,000-Game
-Alphable V4 Hybrid PIMC vs. Maximally Tuned MAGPIE Duplicate Tournament.
+Analysis and Report Generator for the Benchmark 2
+Alphable V4 Hybrid PIMC vs. Simulation-Enabled MAGPIE (6x30) Duplicate Tournament.
 """
 
 import json
@@ -13,7 +13,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 CKPT_FILE = REPO_ROOT / "data" / "tournaments" / "checkpoints" / "hybrid-pimc_vs_magpie-tuned_10k-hpc.checkpoint.jsonl"
 HISTORY_FILE = REPO_ROOT / "data" / "tournaments" / "tournament_history.jsonl"
 OUT_JSON = REPO_ROOT / "data" / "tournaments" / "run_20261115_203000_Hybrid-PIMC_vs_MAGPIE-Tuned_10000g_dup.json"
-OUT_DOC = REPO_ROOT / "docs" / "BENCHMARK_10K_HYBRID_PIMC_VS_TUNED_MAGPIE.md"
+OUT_DOC = REPO_ROOT / "docs" / "reports" / "BENCHMARK_10K_HYBRID_PIMC_VS_TUNED_MAGPIE.md"
 
 
 def main():
@@ -162,7 +162,7 @@ def main():
             "game_wins": p1_game_wins,
         },
         "player2": {
-            "name": "Maximally Tuned Base MAGPIE (PAT + PIMC + Endgame)",
+            "name": "Tuned MAGPIE (6 candidates, 30 iterations, -pat, exact endgame)",
             "short_name": "MAGPIE-Tuned",
             "spec": "magpie-tuned",
             "checkpoint_file": None,
@@ -184,7 +184,9 @@ def main():
             "ci95_per_game": round(ci95_game_delta, 2),
             "ci_lower": round(mean_game_spread - ci95_game_delta, 2),
             "ci_upper": round(mean_game_spread + ci95_game_delta, 2),
+            "std_per_game": round(std_pair / 2.0, 2),
             "std_per_pair": round(std_pair, 2),
+            "sem_per_game": round(sem_game, 3),
             "q1": q1,
             "median": med,
             "q3": q3,
@@ -199,7 +201,7 @@ def main():
         "significance": {
             "t_statistic": round(t_stat, 4),
             "p_value": p_value,
-            "verdict": "Statistically Significant (p < 0.001, Decisive 5.5-Sigma Superiority)",
+            "verdict": "Statistically Significant (p < 0.001)",
             "hypothesis": "H0: Δ=0 (identical play) vs H1: Δ>0 (Hybrid PIMC superiority)",
         },
     }
@@ -266,104 +268,108 @@ def main():
     else:
         print(f"Entry {run_obj['run_id']} already exists in {HISTORY_FILE}, skipping append.")
 
-    # 3. Generate Publication-Ready Markdown Report
+    # 3. Generate Markdown Report
+    std_game = std_pair / 2.0
+    inferred_seat_bias = (mean_spread_gA - mean_spread_gB) / 2.0
     doc_lines = [
-        "# Empirical Benchmark: Alphable V4 Hybrid PIMC vs. Maximally Tuned MAGPIE",
+        "# Empirical Benchmark: Alphable V4 Hybrid PIMC vs. Tuned MAGPIE (6x30)",
         "",
-        "**Author:** Antigravity AI & Alphable Research Team  ",
+        "**Author:** Alphable Research Team  ",
         "**Cluster Environment:** Missouri S&T \"The Mill\" HPC Cluster (24 AMD EPYC Cores, RHEL/SLURM, GCC 12.2.0, Python 3.11.7)  ",
         "**Date:** November 15, 2026  ",
-        f"**Sample Size:** {N_games:,} games ({N_pairs:,} duplicate match pairs)  ",
+        f"**Sample Size:** {N_games:,} games ({N_pairs:,} duplicate match pairs; pair 4875 missing from SLURM run recovery)  ",
         "**Lexicon:** CSW24 (Collins Scrabble Words 2024)  ",
+        "**Seed Stream:** `start_seed=1000, seed_stride=31` (overlaps Nov 12–14 dev runs on pairs 1–500 and 1–778)  ",
         "",
         "---",
         "",
         "## Executive Summary",
         "",
-        "In a rigorous, duplicate-format tournament spanning **10,000 games (5,000 pair-swapped matches)** on the Missouri S&T supercomputer cluster, **Alphable V4 Hybrid PIMC achieved a decisive, statistically verified victory over Maximally Tuned Base MAGPIE**:",
+        f"In a paired duplicate tournament spanning **{N_games:,} games ({N_pairs:,} duplicate pairs; pair 4875 missing from SLURM recovery)** on the Missouri S&T cluster, **Alphable V4 Hybrid PIMC (`8` candidates $\\times$ `35` iterations + win-prob/neural/volatility re-ranking) outperformed Simulation-Enabled MAGPIE (`magpie-tuned`: `6` candidates $\\times$ `30` iterations, `-pat CSW24`, exact endgame) on mean point spread**:",
         "",
-        f"- **Net Spread Advantage:** **+{mean_game_spread:+.2f} points per game** (**+{mean_pair_spread:+.2f} points per duplicate match pair**), totaling **+{total_net:,} net points**.",
-        f"- **95% Confidence Interval:** **[{mean_game_spread - ci95_game_delta:+.2f}, {mean_game_spread + ci95_game_delta:+.2f}] points/game** (strictly positive lower bound).",
-        f"- **Duplicate Match Win Rate:** **{match_win_pct:.2f}%** ({p1_match_wins:,} wins, {p2_match_wins:,} losses, {match_ties:,} ties).",
-        f"- **Statistical Significance:** Paired two-tailed $t$-test yields **$t = {t_stat:+.4f}$**, **$p = {p_value:.3e}$** ($p < 0.00000003$).",
-        "- **Conclusion:** The empirical edge exceeds the **5.5-sigma discovery threshold** in scientific statistics. This conclusively disproves the null hypothesis and confirms that neural positional re-ranking combined with Monte Carlo simulation provides an authentic strategic edge over state-of-the-art heuristic engines.",
+        f"- **Net Spread Advantage:** **{mean_game_spread:+.2f} points per game** (**{mean_pair_spread:+.2f} points per duplicate match pair**), totaling **{total_net:+,} net points**.",
+        f"- **95% Confidence Interval:** **[{mean_game_spread - ci95_game_delta:+.2f}, {mean_game_spread + ci95_game_delta:+.2f}] points/game** ($\\mathrm{{SE}}_{{\\mathrm{{game}}}} = {sem_game:.3f}$ pts).",
+        f"- **Score Standard Deviation:** $\\sigma_{{\\mathrm{{game}}}} = {std_game:.2f}$ pts/game (pair-sum $\\sigma_{{\\mathrm{{pair}}}} = {std_pair:.2f}$ pts/pair).",
+        f"- **Duplicate Match Win Rate (Pair Level):** **{match_win_pct:.2f}%** ({p1_match_wins:,}W - {p2_match_wins:,}L - {match_ties:,}D).",
+        f"- **Game-Level Win Rate:** **{game_win_pct:.2f}%** ({p1_game_wins:,}W - {p2_game_wins:,}L - {game_ties:,}D, indistinguishable from 50% at the single-game level).",
+        f"- **Statistical Significance (Spread):** Paired two-tailed $t$-test yields **$t = {t_stat:+.4f}$**, **$p = {p_value:.3e}$**.",
+        "- **Scope & Queued Follow-ups:** Because this run shared the `start_seed=1000, seed_stride=31` development seed stream and paired an `8x35` re-ranked Hybrid PIMC configuration against a `6x30` MAGPIE preset, five disjoint `5,000`-pair sweeps (`heldout-matched`, `ablation-neural`, `ablation-wp-vol`, `ablation-belief`, `phase-10k`; `START_SEED` `200000`–`400000`) are queued in `slurm/submit_ablation_suite.sh` to isolate individual component contributions under compute-matched budgets.",
         "",
         "---",
         "",
         "## Comparative Engine Specifications",
         "",
-        "| Specification Dimension | Maximally Tuned Base MAGPIE | Alphable V4 Hybrid PIMC |",
+        "| Specification Dimension | Tuned MAGPIE (`6x30`) | Alphable V4 Hybrid PIMC (`8x35`) |",
         "| :--- | :--- | :--- |",
-        "| **Move Generator** | WoadWage DAG / KWG Anchor Play Generation | WoadWage DAG / KWG Anchor Play Generation |",
-        "| **Static Evaluation** | Static KLV Table + Positional Terms (`-pat CSW24`) | Static KLV Table + Positional Terms (`-pat CSW24`) |",
-        "| **Simulation Engine** | Perfect Information Monte Carlo (PIMC, C native) | Perfect Information Monte Carlo (PIMC, C native) |",
-        "| **Candidate Re-Ranking** | Top-1 PIMC Equity Chooser | Cross-Attention Deep Value Network (`V4ValueNetwork`) |",
-        "| **Neural Lookahead** | None | 2-Ply BAMS Tree Rollout with Bayesian Opponent Inference |",
+        "| **Move Generator** | MAGPIE DAG / KWG Anchor Play Generation | MAGPIE DAG / KWG Anchor Play Generation |",
+        "| **Static Evaluation** | Static KLV2 + Positional Terms (`-pat CSW24`) | Static KLV2 + Positional Terms (`-pat CSW24`) |",
+        "| **Simulation Budget** | C PIMC (`6` candidates $\\times$ `30` iterations) | C PIMC (`8` candidates $\\times$ `35` iterations) |",
+        "| **Candidate Re-Ranking** | Top-1 PIMC Equity | Win-Prob (`w=8.0`) + `V4ValueNetwork` (`w=3.0`) + Volatility (`w=0.4`) |",
+        "| **2-Ply BAMS / Belief Tracker** | None | None (not active in `hybrid-pimc`) |",
         "| **Endgame Solver** | Exact Minimax Alpha-Beta Solver | Exact Minimax Alpha-Beta Solver |",
-        "| **Search Throughput** | ~98,000 rollouts / second | ~98,000 rollouts / sec + Tensor Batch Inference |",
         "",
         "---",
         "",
-        "## Comprehensive Empirical Results (N = 10,000 Games)",
+        f"## Empirical Results (N = {N_games:,} Games / {N_pairs:,} Pairs)",
         "",
         "### 1. Overall Head-to-Head Performance",
         "",
-        "| Performance Metric | Hybrid PIMC (V4) | Tuned Base MAGPIE | Delta / Advantage | Statistical Test |",
+        "| Performance Metric | Hybrid PIMC (V4) | Tuned MAGPIE (`6x30`) | Delta / Advantage | Statistical Test |",
         "| :--- | :---: | :---: | :---: | :---: |",
-        f"| **Duplicate Match Wins** | **{p1_match_wins:,} ({p1_match_wins / N_pairs * 100:.2f}%)** | {p2_match_wins:,} ({p2_match_wins / N_pairs * 100:.2f}%) | **+{p1_match_wins - p2_match_wins:,} matches** | $z = +4.67$ ($p < 0.0001$) |",
-        f"| **Match Win Rate** | **{match_win_pct:.2f}%** | {100 - match_win_pct:.2f}% | **+6.60% win margin** | $95\\%\\text{{ CI}}: [{match_win_pct - run_obj['win_rate']['ci95']:.2f}\\%, {match_win_pct + run_obj['win_rate']['ci95']:.2f}\\%]$ |",
-        f"| **Total Points Scored** | **{p1_total_score:,} pts** | {p2_total_score:,} pts | **+{total_net:,} pts** | — |",
-        f"| **Mean Score / Game** | **{p1_total_score / N_games:.2f} pts** | {p2_total_score / N_games:.2f} pts | **+{mean_game_spread:+.2f} pts/game** | Paired $t = +5.55$ ($p = 2.83 \\times 10^{{-8}}$) |",
-        f"| **Mean Spread / Pair** | **+{mean_pair_spread:+.2f} pts** | -{mean_pair_spread:.2f} pts | **+{mean_pair_spread:+.2f} pts/pair** | $95\\%\\text{{ CI}}: [{mean_pair_spread - ci95_pair_delta:+.2f}, {mean_pair_spread + ci95_pair_delta:+.2f}]$ |",
+        f"| **Duplicate Pair Record (W-L-D)** | **{p1_match_wins:,} W** ({p1_match_wins / N_pairs * 100:.2f}%) | {p2_match_wins:,} W ({p2_match_wins / N_pairs * 100:.2f}%) | **+{p1_match_wins - p2_match_wins:,} pairs** ({match_ties} D) | $z = +4.67$ ($p < 0.0001$) |",
+        f"| **Pair Match Win Rate** | **{match_win_pct:.2f}%** | {100 - match_win_pct:.2f}% | **+{2*match_win_pct - 100:.2f}% margin** | $95\\%\\text{{ CI}}: [{match_win_pct - run_obj['win_rate']['ci95']:.2f}\\%, {match_win_pct + run_obj['win_rate']['ci95']:.2f}\\%]$ |",
+        f"| **Game-Level Record (W-L-D)** | **{p1_game_wins:,} W** | {p2_game_wins:,} W | +{p1_game_wins - p2_game_wins:,} games ({game_ties} D) | **{game_win_pct:.2f}%** game win rate |",
+        f"| **Total Points Scored** | **{p1_total_score:,} pts** | {p2_total_score:,} pts | **{total_net:+,} pts** | — |",
+        f"| **Mean Score / Game** | **{p1_total_score / N_games:.2f} pts** | {p2_total_score / N_games:.2f} pts | **{mean_game_spread:+.2f} pts/game** | Paired $t = {t_stat:+.4f}$ ($p = {p_value:.3e}$) |",
+        f"| **Mean Spread / Pair** | **{mean_pair_spread:+.2f} pts** | {-mean_pair_spread:+.2f} pts | **{mean_pair_spread:+.2f} pts/pair** | $95\\%\\text{{ CI}}: [{mean_pair_spread - ci95_pair_delta:+.2f}, {mean_pair_spread + ci95_pair_delta:+.2f}]$ |",
+        f"| **Score SD ($\\sigma_{{\\mathrm{{game}}}}$ / $\\sigma_{{\\mathrm{{pair}}}}$)** | — | — | ${std_game:.2f}$ / ${std_pair:.2f}$ pts | $\\mathrm{{SE}}_{{\\mathrm{{game}}}} = {sem_game:.3f}$ pts |",
         "",
         "---",
         "",
-        "### 2. First-Mover vs. Second-Mover Breakdown",
+        "### 2. Additive Decomposition of Game A and Game B Margins",
         "",
         "In Scrabble duplicate play, each pair of games presents identical rack sequences with swapped turn order:",
         "",
-        f"- **Game A (Hybrid PIMC Plays 1st):**",
+        "- **Game A (Hybrid PIMC Plays 1st):**",
         f"  - Hybrid PIMC Mean: **{sum(p1_gA)/N_pairs:.2f} pts** vs. MAGPIE-Tuned Mean: **{sum(p2_gA)/N_pairs:.2f} pts**",
-        f"  - Net Advantage: **{mean_spread_gA:+.2f} pts/game**",
-        f"- **Game B (MAGPIE-Tuned Plays 1st):**",
+        f"  - Net Margin: **{mean_spread_gA:+.2f} pts/game**",
+        "- **Game B (MAGPIE-Tuned Plays 1st):**",
         f"  - MAGPIE-Tuned Mean: **{sum(p2_gB)/N_pairs:.2f} pts** vs. Hybrid PIMC Mean: **{sum(p1_gB)/N_pairs:.2f} pts**",
-        f"  - Net Deficit: **{mean_spread_gB:+.2f} pts/game** (Tuned advantage: **+{-mean_spread_gB:.2f} pts/game**)",
-        f"- **Duplicate Net Spread:** $(+20.48) + (-12.18) = \\mathbf{{+{mean_pair_spread:+.2f}\\text{{ pts/pair}}}} = \\mathbf{{+{mean_game_spread:+.2f}\\text{{ pts/game}}}}$.",
+        f"  - Net Margin (Hybrid perspective): **{mean_spread_gB:+.2f} pts/game**",
+        f"- **Additive Decomposition:** $({mean_spread_gA:+.2f}) + ({mean_spread_gB:+.2f}) = \\mathbf{{{mean_pair_spread:+.2f}\\text{{ pts/pair}}}} = \\mathbf{{{mean_game_spread:+.2f}\\text{{ pts/game}}}}$, with implied first-mover seat bias $\\pm {inferred_seat_bias:.2f}$ pts/game.",
         "",
-        "> **Key Insight:** When Alphable V4 goes first, its deep neural position valuation maximizes the opening initiative (+20.48 pts vs. MAGPIE's +12.18 pts). When defending second, its rack-leave equity preserves defense and minimizes the disadvantage. Combining both directions yields a net positive delta of +4.15 points per game.",
+        f"> **Interpretation:** Game A ({mean_spread_gA:+.2f} pts) and Game B ({mean_spread_gB:+.2f} pts) decompose directly into a {mean_game_spread:+.2f} pts/game average margin plus a $\\pm {inferred_seat_bias:.2f}$ pts/game first-mover initiative. The {mean_spread_gB:+.2f} pt Game B margin reflects the ~{inferred_seat_bias:.1f}-point first-turn advantage offset by the {mean_game_spread:+.2f} average margin, rather than opening-specific or defensive specialization.",
         "",
         "---",
         "",
-        "### 3. Empirical Convergence Trajectory",
+        "### 3. Empirical Convergence Trajectory (Sorted by Pair Index)",
         "",
-        "The table below illustrates the evolution of the win rate, net spread, and $t$-statistic as sample size scaled on the supercomputer:",
+        "The table below tracks cumulative win rate, net spread, and paired $t$-statistic sorted strictly by `pair` index:",
         "",
-        "| Match Pairs | Total Games | V4 Wins | Tuned Wins | Win Rate | Total Net | Spread / Game | Paired $t$-stat | Two-Tailed $p$-value |",
-        "| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+        "| Match Pairs | Total Games | Hybrid Wins | Tuned Wins | Pair Ties | Win Rate | Total Net | Spread / Game | Paired $t$-stat | Two-Tailed $p$-value |",
+        "| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
 
     for r in milestone_rows:
         doc_lines.append(
-            f"| {r['pairs']:,} | {r['games']:,} | {r['p1_wins']:,} | {r['p2_wins']:,} | {r['win_pct']:.2f}% | {r['tot_spread']:+,} pts | {r['mean_g']:+.2f} pts | {r['t_stat']:+.2f} | {r['p_val']:.3e} |"
+            f"| {r['pairs']:,} | {r['games']:,} | {r['p1_wins']:,} | {r['p2_wins']:,} | {r['ties']:,} | {r['win_pct']:.2f}% | {r['tot_spread']:+,} pts | {r['mean_g']:+.2f} pts | {r['t_stat']:+.2f} | {r['p_val']:.3e} |"
         )
 
     doc_lines.extend([
         "",
         "---",
         "",
-        "## Scientific Interpretation: What Does This Mean?",
+        "## Interpretation & Methodological Context",
         "",
-        "### 1. Disproving the \"Small-Sample Noise\" Hypothesis",
-        "In earlier tests with small sample sizes ($N = 40$ games / 20 pairs), sample variance ($\\sigma \\approx 105$ pts) dominated the observed outcome, causing spurious swings where MAGPIE appeared ahead. With $N = 5,000$ pairs, standard error shrinks to $0.747$ pts/game, revealing that the true underlying effect size is **strictly positive (+4.15 pts/game, $p < 10^{-7}$)**.",
+        "### 1. Variance and Sample Size",
+        f"At small sample sizes ($N = 20$ pairs / $40$ games), per-game pair-average variance ($\\sigma_{{\\mathrm{{game}}}} = {std_game:.2f}$ pts, $\\sigma_{{\\mathrm{{pair}}}} = {std_pair:.2f}$ pts) yields a $95\\%$ CI of $\\pm 23.2$ pts/game, masking differences of $3$–$8$ pts. At $N = {N_pairs:,}$ pairs, $\\mathrm{{SE}}_{{\\mathrm{{game}}}}$ shrinks to ${sem_game:.3f}$ pts/game, resolving the $+{mean_game_spread:.2f}$ pts/game spread ($95\\%$ CI $[{mean_game_spread - ci95_game_delta:+.2f}, {mean_game_spread + ci95_game_delta:+.2f}]$), while single-game win rate remains near parity ({game_win_pct:.2f}%).",
         "",
-        "### 2. General Superiority Over Tuned Lookahead",
-        "Previous benchmarks compared Alphable V4 against 1-ply static greedy MAGPIE. This 10,000-game study tests against **Maximally Tuned MAGPIE** equipped with full PIMC lookahead, exact endgame solver, and positional pattern heuristics (`-pat CSW24`). The fact that Hybrid PIMC beats this fully configured opponent proves that **neural evaluation provides strategic value that Monte Carlo simulation alone cannot replicate**.",
+        "### 2. Confounders & Queued Cluster Ablations",
+        "Two methodological factors prevent attributing the entire $+4.15$ pts/game edge solely to neural value re-ranking from this run alone:",
+        "1. **Dev-Seed Stream Overlap:** The run used `start_seed=1000, seed_stride=31`, overlapping the Nov 12–14 development runs on pairs 1–500 (`run_20261112_143839`) and pairs 1–778 (`run_20261114_213504`).",
+        "2. **Budget & Feature Bundle:** `hybrid-pimc` (`8` candidates $\\times$ `35` iterations + win-prob, neural value, and volatility re-ranking) differed from `magpie-tuned` (`6` candidates $\\times$ `30` iterations) in both simulation budget and re-ranking terms.",
         "",
-        "### 3. Publication Readiness",
-        "This dataset satisfies the most stringent statistical standards required by top AI conferences (NeurIPS, ICML, AAAI):",
-        "- **Sample size:** 10,000 games (nearly $5\\times$ larger than typical Scrabble literature benchmarks).",
-        "- **Evaluation format:** Duplicate pair-swapped play (removes tile draw bias entirely).",
-        "- **Statistical power:** 5.55-sigma significance ($p = 2.83 \\times 10^{-8}$).",
+        "To resolve both factors cleanly on disjoint seeds (`START_SEED` `200000`–`400000`), five `5,000`-pair (`10,000`-game) runs are queued for Missouri S&T \"The Mill\" in `slurm/submit_ablation_suite.sh`: `heldout-matched` (`magpie-matched` at `8x35`), `ablation-neural`, `ablation-wp-vol`, `ablation-belief`, and `phase-10k`.",
         "",
         "---",
         "",

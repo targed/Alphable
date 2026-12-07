@@ -28,7 +28,7 @@
     "game_wins": 4997
   },
   "player2": {
-    "name": "Maximally Tuned Base MAGPIE (PAT + PIMC + Endgame)",
+    "name": "Tuned MAGPIE (6 candidates, 30 iterations, -pat, exact endgame)",
     "short_name": "MAGPIE-Tuned",
     "spec": "magpie-tuned",
     "checkpoint_file": null,
@@ -50,7 +50,9 @@
     "ci95_per_game": 1.46,
     "ci_lower": 2.68,
     "ci_upper": 5.61,
+    "std_per_game": 52.83,
     "std_per_pair": 105.66,
+    "sem_per_game": 0.747,
     "q1": -63,
     "median": 8,
     "q3": 76,
@@ -64,8 +66,8 @@
   },
   "significance": {
     "t_statistic": 5.5517,
-    "p_value": 2.8292884713981667e-08,
-    "verdict": "Statistically Significant (p < 0.001, Decisive 5.5-Sigma Superiority)",
+    "p_value": 2.8292884713982888e-08,
+    "verdict": "Statistically Significant (p < 0.001)",
     "hypothesis": "H0: \u0394=0 (identical play) vs H1: \u0394>0 (Hybrid PIMC superiority)"
   }
 }
