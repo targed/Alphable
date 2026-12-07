@@ -16,7 +16,7 @@ In classical Scrabble engines, board state evaluation is completely decoupled fr
 % Nodes
 \node[box] (input) {Current State\\$(\mathbf{B}, \mathbf{r}_1, U, \Delta)$};
 \node[box, right=1.0cm of input] (gen) {C Candidate Generator\\(Top-$K$ Beam)};
-\node[sim, right=1.0cm of gen, yshift=1.2cm] (pimc) {Compiled PIMC Rollouts\\($\sim 98,000$ rolls/s)};
+\node[sim, right=1.0cm of gen, yshift=1.2cm] (pimc) {Compiled PIMC Rollouts\\($\sim 98,000$ nodes/s)};
 \node[neural, right=1.0cm of gen, yshift=-1.2cm] (net) {Cross-Attention Net\\(ResNet-18 + State Fusion)};
 \node[outbox, right=1.2cm of gen, xshift=3.2cm] (eval) {Composite Scoring \& Decision\\$\hat{Q}_{\mathrm{hybrid}} - \lambda \mathrm{Var} \to a^*$};
 

@@ -1,6 +1,6 @@
 # Alphable: Belief-Augmented Scrabble AI
 
-[![CI Tests](https://img.shields.io/badge/tests-208%20passed-brightgreen.svg)](tests/)
+[![CI Tests](https://img.shields.io/badge/tests-218%20passed-brightgreen.svg)](tests/)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Python: 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 [![Paper PDF](https://img.shields.io/badge/paper-PDF%20Preprint-b31b1b.svg)](paper/alphable_v4.pdf)
@@ -62,7 +62,7 @@ For the full list of presets (`5-frontiers`, `rl-gen1`, `scaled`, `v4-baseline`,
 
 - **Cross-Attention Value Network**: A 32-channel spatial board tensor processed by a ResNet-18 backbone and 8-head cross-attention fusing the pooled 512-dimensional board embedding with a 64-dimensional rack and game-state encoder, distilled with Huber loss ($\delta = 0.1$) from 25,409 Macondo-annotated Woogles.io positions.
 - **Belief-Augmented Monte Carlo Search (BAMS)**: Asymmetric 2-ply nested lookahead over belief-weighted opponent rack samples, avoiding the strategy fusion issue in standard PIMC.
-- **Hybrid PIMC & Volatility Control**: Combines native C PIMC rollouts (~98,000 rollouts/sec) with neural value re-ranking and score-dependent volatility margin control.
+- **Hybrid PIMC & Volatility Control**: Combines native C PIMC rollouts (~98,000 nodes/s) with neural value re-ranking and score-dependent volatility margin control.
 - **Bayesian Negative-Evidence Tracking**: Updates posterior opponent tile beliefs from observed plays. If an opponent passes up an open 60-point bingo lane, the tracker lowers the posterior probability of power tiles ($?$, S).
 - **Late-Game Solvers**: Pre-endgame bag parity tracking paired with a native alpha-beta minimax endgame solver (depth 6 to 10) once the bag is empty.
 
