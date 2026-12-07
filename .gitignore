@@ -237,4 +237,7 @@ v4_value_net_best_full_training.pt
 Mill-*.out
 Mill-*.err
 *.log
-slurm/logs/
+slurm/logs/*
+!slurm/logs/Mill-2747300.out
+!slurm/logs/Mill-2748707.out
+!slurm/logs/Mill-2750570.out

@@ -80,7 +80,7 @@ For the full list of presets (`5-frontiers`, `rl-gen1`, `scaled`, `v4-baseline`,
 ```bash
 ./install.sh
 ```
-This sets up `venv`, installs Python dependencies (`torch`, `scipy`, `pandas`, `pyarrow`, `tqdm`, `pytest`), compiles `vendor/magpie/bin/libmagpie.so`, checks `alphable/models/checkpoints/v4_value_net_best.pt`, and runs a smoke test.
+This sets up `venv`, installs Python dependencies (`torch`, `scipy`, `pandas`, `pyarrow`, `tqdm`, `pytest`), clones [MAGPIE](https://github.com/jvc56/MAGPIE) at pinned commit `537c90c9` into gitignored `vendor/magpie` if absent, applies cluster compatibility patches, compiles `vendor/magpie/bin/libmagpie.so` (or `.dylib`, failing loudly if the build fails), checks `alphable/models/checkpoints/v4_value_net_best.pt`, and runs a smoke test.
 
 ### 2. Verify Test Suite
 ```bash
@@ -177,6 +177,10 @@ graph TD
 | Paired Student's $t$-Test | $t = 5.5517$ | **$p = 2.83 \times 10^{-8}$** |
 | Spread 95% CI | $[+2.68, +5.61]\text{ pts}$ | $\sigma_{\mathrm{game}} = 52.83\text{ pts}$, $\sigma_{\mathrm{pair}} = 105.66\text{ pts}$, $\mathrm{SE}_{\mathrm{game}} = 0.747\text{ pts}$ |
 
+> **Reproducibility, Salvage & Seed Determinism Notes (Benchmark 2):**
+> - **Shipped SLURM Logs & Salvage:** All three primary 24-core Benchmark 2 SLURM output logs (`slurm/logs/Mill-2747300.out`, `slurm/logs/Mill-2748707.out`, `slurm/logs/Mill-2750570.out`) are tracked in-repo (distinct from the early failed 32-core bootstrap `slurm/Mill-2744270.out` that failed missing `requirements.txt`). When job `2747300` was interrupted, `scripts/salvage_mill_run.py` reconstructed checkpoint records from `Mill-2747300.out`, which leaves `phase_spreads: {}` on those salvaged rows.
+> - **Partial Seed Determinism:** Passing `--start-seed` / `--seed` (`ScrabbleBag(seed)`) fixes the Python tile bag permutation identically across runs, whereas MAGPIE's internal C `simulate` PRNG is unseeded across independent invocations—so exact PIMC/Hybrid move choices and scores vary for identical bag seeds.
+
 ### Exploratory Game-Phase Probe ($N = 40$ Pairs / $80$ Games, `run_20261109_171805`, $p = 0.1522$ Overall)
 
 *(Benchmark 1's 10,000-game run did not log per-phase spreads; a 5,000-pair `phase-10k` run is queued in `slurm/submit_ablation_suite.sh`.)*
@@ -266,4 +270,4 @@ If you use Alphable in your research or reference our benchmarks, please cite ou
 
 ## License
 
-Alphable is open-source software licensed under the **GNU General Public License v3.0 (GPLv3)**. See [LICENSE](LICENSE) for the full license text.
+Alphable is open-source software licensed under the **GNU General Public License v3.0 (GPLv3)**. See [LICENSE](LICENSE) for the full license text. The vendored C engine [MAGPIE](https://github.com/jvc56/MAGPIE) (cloned at pinned commit `537c90c9` into gitignored `/vendor/magpie` by `install.sh`) is likewise licensed under GPLv3 (`vendor/magpie/LICENSE.md`), ensuring license compatibility.

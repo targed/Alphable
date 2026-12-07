@@ -108,3 +108,11 @@ Once the run completes, inspect the telemetry and statistical analysis using the
 # View full breakdown of the latest run
 ./venv/bin/python cli.py history --show <run_id>
 ```
+
+---
+
+## 7. Shipped Benchmark 2 Logs, Salvage & Seed Determinism
+
+* **Shipped 24-Core Logs:** All three primary Benchmark 2 SLURM stdout logs (`slurm/logs/Mill-2747300.out`, `slurm/logs/Mill-2748707.out`, and `slurm/logs/Mill-2750570.out`, each run with 24 assigned cores) are tracked in `slurm/logs/`. These are distinct from the early failed 32-core bootstrap log `slurm/Mill-2744270.out`, which halted before `requirements.txt` installation.
+* **Checkpoint Salvage:** `scripts/salvage_mill_run.py` parses completed pair lines from `Mill-2747300.out` to reconstruct incremental checkpoint entries when a job terminates prematurely; salvaged rows carry empty `phase_spreads: {}` dictionaries because stdout summaries do not print per-phase breakdowns.
+* **Partial Seed Determinism:** `--start-seed` / `--seed` (`ScrabbleBag(seed)`) fixes the Python tile bag permutation identically across runs, whereas MAGPIE's internal C `simulate` PRNG is unseeded across independent invocations, so exact PIMC/Hybrid move choices and game scores vary for identical bag seeds.

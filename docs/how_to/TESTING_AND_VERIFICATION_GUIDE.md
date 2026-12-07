@@ -49,7 +49,7 @@ Alphable implements a 4-tier requirements-driven test engineering methodology de
 ### Test Design Principles
 
 1. **Isolation & Independence**: Every test instantiates fresh state instances or relies on shared session-scoped engine wrappers with automatic cleanup. Tests can run in any order without state leakage.
-2. **Deterministic CRN Verification**: Bitwise determinism across identical seeds and divergence across varying seeds are validated without relying on wall-clock timing or external network resources.
+2. **Deterministic CRN vs. Partial Seed Determinism in C Rollouts**: Pure-Python search tests validate bitwise CRN determinism across identical seeds and divergence across varying seeds without relying on wall-clock timing or external network resources. In tournament play (`--start-seed` / `--seed`), `ScrabbleBag(seed)` fixes the Python tile bag permutation identically across runs, **whereas MAGPIE's internal C `simulate` PRNG is unseeded across independent invocations**—so exact `hybrid-pimc`, `magpie-tuned`, and `magpie-matched` move choices and scores vary for identical bag seeds.
 3. **Formal Mathematical Verification**: Statistical validation formulas for Paired Student's t-test, Two-Proportion z-test, and Wilson 95% Score Intervals are tested against exact mathematical ground truth.
 4. **Physical Tile Bag Conservation**: Strict enforcement of physical Scrabble bag limits (such as a maximum of 2 blanks) ensures that impossible physical states are rejected as expected.
 

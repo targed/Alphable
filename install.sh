@@ -77,19 +77,31 @@ echo ""
 echo "==> Step 4: Checking MAGPIE C Engine Shared Library..."
 
 MAGPIE_DIR="$SCRIPT_DIR/vendor/magpie"
+MAGPIE_REPO="https://github.com/jvc56/MAGPIE.git"
+MAGPIE_COMMIT="537c90c9"
 SO_FILE="$MAGPIE_DIR/bin/libmagpie.so"
 DYLIB_FILE="$MAGPIE_DIR/bin/libmagpie.dylib"
 
-if [ -d "$MAGPIE_DIR" ]; then
-    "$PYTHON_BIN" "$SCRIPT_DIR/scripts/patch_magpie_cluster.py"
+if [ ! -d "$MAGPIE_DIR" ]; then
+    echo "Cloning MAGPIE at pinned commit $MAGPIE_COMMIT..."
+    mkdir -p "$SCRIPT_DIR/vendor"
+    git clone "$MAGPIE_REPO" "$MAGPIE_DIR"
+    git -C "$MAGPIE_DIR" checkout "$MAGPIE_COMMIT"
+fi
 
-    if [ ! -f "$SO_FILE" ] && [ ! -f "$DYLIB_FILE" ]; then
-        echo "Building native MAGPIE shared library ('make libmagpie')..."
-        make -C "$MAGPIE_DIR" CC="${CC:-gcc}" libmagpie
-        echo "✓ Compiled native MAGPIE shared library."
-    else
-        echo "✓ MAGPIE shared library is already compiled."
-    fi
+"$PYTHON_BIN" "$SCRIPT_DIR/scripts/patch_magpie_cluster.py"
+
+if [ ! -f "$SO_FILE" ] && [ ! -f "$DYLIB_FILE" ]; then
+    echo "Building native MAGPIE shared library ('make libmagpie')..."
+    make -C "$MAGPIE_DIR" CC="${CC:-gcc}" libmagpie
+    echo "✓ Compiled native MAGPIE shared library."
+else
+    echo "✓ MAGPIE shared library is already compiled."
+fi
+
+if [ ! -f "$SO_FILE" ] && [ ! -f "$DYLIB_FILE" ]; then
+    echo "ERROR: Failed to build MAGPIE shared library ($SO_FILE or $DYLIB_FILE)."
+    exit 1
 fi
 
 # ------------------------------------------------------------------------------
@@ -137,7 +149,7 @@ echo "   5. View Historical Runs:     python cli.py history"
 echo "   6. Run Full Unit Tests:      pytest tests/ -v"
 echo ""
 echo "Read the guides in docs/:"
-echo "   • docs/GETTING_STARTED.md     -> Complete walkthrough for newcomers"
-echo "   • docs/USER_GUIDE.md           -> In-depth command & configuration guide"
-echo "   • docs/TOURNAMENT_BENCHMARKS_AND_COMMAND_MANUAL.md -> Master benchmark logs"
+echo "   • docs/tutorials/GETTING_STARTED.md              -> Complete walkthrough for newcomers"
+echo "   • docs/how_to/USER_GUIDE.md                      -> In-depth command & configuration guide"
+echo "   • docs/reference/TOURNAMENT_BENCHMARKS_AND_COMMAND_MANUAL.md -> Master benchmark logs"
 echo "==========================================================================="
