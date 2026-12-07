@@ -12,7 +12,7 @@ We evaluated Alphable across two large-scale paired duplicate tournaments (CSW24
 1. **Standalone 2-Ply BAMS (`latest`) vs. 1-Ply Static KLV Base MAGPIE (`magpie`)**: **55.63% pair match win rate** ($2,746\text{W} - 2,183\text{L} - 71\text{D}$, $5,000$ pairs / $10,000$ games), **+7.06 ± 0.81 pts/game** ($t = 8.749$, $p = 2.90 \times 10^{-18}$).
 2. **Hybrid PIMC (`hybrid-pimc`, $8\times 35$ + re-ranking) vs. Simulation-Enabled MAGPIE (`magpie-tuned`, $6\times 30$)**: **53.30% pair match win rate** ($2,652\text{W} - 2,322\text{L} - 25\text{D}$) and **50.18% game-level win rate** ($4,997\text{W} - 4,961\text{L} - 40\text{D}$) across $4,999$ duplicate pairs ($9,998$ games; pair $4875$ missing from SLURM recovery) on Missouri S&T's "The Mill" cluster, **+4.15 pts/game** ($t = 5.5517$, $p = 2.83 \times 10^{-8}$; `start_seed=1000, seed_stride=31`). Disjoint-seed compute-matched and ablation runs (`START_SEED` `200000`–`400000`) are queued in [`slurm/submit_ablation_suite.sh`](slurm/submit_ablation_suite.sh).
 
-> **Research Paper**: [Alphable: Belief-Augmented Monte Carlo Search and Cross-Attention Valuation in Imperfect-Information Scrabble](paper/alphable_v4.pdf) (23 pages, PDF)
+> **Research Paper**: [Alphable: Belief-Augmented Monte Carlo Search and Cross-Attention Valuation in Imperfect-Information Scrabble](paper/alphable_v4.pdf) (28 pages, PDF)
 
 ---
 
@@ -229,7 +229,7 @@ graph TD
 │   └── reports/                # Milestone reports and audit archives
 │
 ├── paper/                      # Research paper (LaTeX)
-│   ├── alphable_v4.pdf         # Compiled research paper (23 pages, PDF)
+│   ├── alphable_v4.pdf         # Compiled research paper (28 pages, PDF)
 │   ├── main.tex                # Master LaTeX driver
 │   ├── references.bib          # BibTeX references
 │   ├── sections/               # Modular paper sections

@@ -146,16 +146,16 @@ Across $4,999$ duplicate pairs ($9,998$ games), \algo\ Hybrid PIMC achieved a pa
 \paragraph{Methodological Disclosures and Queued Cluster Suite.}
 Two design factors constrain causal interpretation of Benchmark~2 on its own:
 \begin{enumerate}
-    \item \textbf{Development Seed-Stream Overlap:} Benchmark~2 used \texttt{start\_seed=1000, seed\_stride=31}, sharing seeds with the November 12--14 Hybrid PIMC development runs---specifically overlapping pairs $1$--$500$ of the 500-pair dev run (\texttt{run\_20261112\_143839}) and pairs $1$--$778$ of an earlier 778-pair HPC slice (\texttt{run\_20261114\_213504}).
+    \item \textbf{Development Seed-Stream Overlap:} Benchmark~2 used seed parameters \nolinkurl{start_seed=1000} and \nolinkurl{seed_stride=31}, sharing seeds with the November 12--14 Hybrid PIMC development runs---specifically overlapping pairs $1$--$500$ of the 500-pair dev run (\nolinkurl{run_20261112_143839}) and pairs $1$--$778$ of an earlier 778-pair HPC slice (\nolinkurl{run_20261114_213504}).
     \item \textbf{Compute and Feature Asymmetry:} \texttt{hybrid-pimc} evaluated $8$ candidates $\times$ $35$ PIMC iterations with win-probability ($w = 8.0$), cross-attention neural value ($w = 3.0$), and volatility ($w = 0.4$) re-ranking, whereas \texttt{magpie-tuned} used $6$ candidates $\times$ $30$ PIMC iterations. Consequently, Benchmark~2 measures the combined \texttt{hybrid-pimc} bundle against the $6 \times 30$ baseline rather than isolating any single component under matched rollouts.
 \end{enumerate}
-To obtain held-out compute-matched evidence and isolate individual modules on disjoint seeds, five $5,000$-pair ($10,000$-game) sweeps are queued for Missouri S\&T ``The Mill'' via \texttt{slurm/submit\_ablation\_suite.sh} (none have completed yet, so no pending results are reported here):
+To obtain held-out compute-matched evidence and isolate individual modules on disjoint seeds, five $5,000$-pair ($10,000$-game) sweeps are queued for Missouri S\&T ``The Mill'' via \nolinkurl{slurm/submit_ablation_suite.sh} (none have completed yet, so no pending results are reported here):
 \begin{itemize}
-    \item \texttt{heldout-matched} (\texttt{START\_SEED=200000}): \texttt{hybrid-pimc} vs.\ \texttt{magpie-matched} ($8 \times 35$ compute-matched).
-    \item \texttt{ablation-neural} (\texttt{START\_SEED=250000}): \texttt{hybrid-pimc} vs.\ \texttt{hybrid-pimc} with \texttt{value\_weight=0.0}.
-    \item \texttt{ablation-wp-vol} (\texttt{START\_SEED=300000}): \texttt{hybrid-pimc} with \texttt{win\_prob\_weight=0.0, use\_volatility\_control=false} vs.\ \texttt{magpie-matched}.
-    \item \texttt{ablation-belief} (\texttt{START\_SEED=350000}): \texttt{latest} vs.\ \texttt{latest} with \texttt{use\_belief\_tracker=false}.
-    \item \texttt{phase-10k} (\texttt{START\_SEED=400000}): \texttt{latest} vs.\ \texttt{magpie} with full per-phase telemetry.
+    \item \nolinkurl{heldout-matched} (\nolinkurl{START_SEED=200000}): \texttt{hybrid-pimc} vs.\ \texttt{magpie-matched} ($8 \times 35$ compute-matched).
+    \item \nolinkurl{ablation-neural} (\nolinkurl{START_SEED=250000}): \texttt{hybrid-pimc} vs.\ \texttt{hybrid-pimc} with neural value disabled (\nolinkurl{value_weight=0.0}).
+    \item \nolinkurl{ablation-wp-vol} (\nolinkurl{START_SEED=300000}): \texttt{hybrid-pimc} with \nolinkurl{win_prob_weight=0.0}, \nolinkurl{use_volatility_control=false} vs.\ \texttt{magpie-matched}.
+    \item \nolinkurl{ablation-belief} (\nolinkurl{START_SEED=350000}): \texttt{latest} vs.\ \texttt{latest} with \nolinkurl{use_belief_tracker=false}.
+    \item \nolinkurl{phase-10k} (\nolinkurl{START_SEED=400000}): \texttt{latest} vs.\ \texttt{magpie} with full per-phase telemetry.
 \end{itemize}
 
 \subsubsection{Additive Decomposition of Game A and Game B Margins}
@@ -163,10 +163,10 @@ To obtain held-out compute-matched evidence and isolate individual modules on di
 Figure~\ref{fig:initiative_breakdown} reports the mean scores in Game~A and Game~B across the $4,999$ recovered duplicate pairs (\texttt{run\_20261115\_203000}). When moving first in Game~A, \algo\ Hybrid PIMC averaged $425.76$ points versus $405.28$ points for Simulation-Enabled \magpie, a margin of $+20.48$ points per game. When moving second in Game~B, Hybrid PIMC averaged $409.00$ points versus $421.18$ points for Simulation-Enabled \magpie, a margin of $-12.18$ points per game.
 
 These two numbers obey the direct additive decomposition into mean algorithmic margin and first-mover seat bias:
-\begin{equation}
-    \bar{d}_{\mathrm{game}} = \frac{(+20.48) + (-12.18)}{2} = +4.15\text{ pts/game}, \qquad
-    \widehat{\mathrm{Seat}}_{\mathrm{bias}} = \frac{(+20.48) - (-12.18)}{2} = \pm 16.33\text{ pts/game}.
-\end{equation}
+\begin{align}
+    \bar{d}_{\mathrm{game}} &= \frac{(+20.48) + (-12.18)}{2} = +4.15\text{ pts/game}, \\
+    \widehat{\mathrm{Seat}}_{\mathrm{bias}} &= \frac{(+20.48) - (-12.18)}{2} = \pm 16.33\text{ pts/game}.
+\end{align}
 Thus, the $-12.18\text{ pt}$ Game~B margin reflects the $\sim 16.3\text{-pt}$ first-mover initiative offset by Hybrid PIMC's $+4.15\text{ pt}$ mean margin. Because Benchmark~2 neither recorded turn-by-turn phase splits nor activated Bayesian negative-evidence belief tracking (which is disabled in \texttt{hybrid-pimc}), these aggregate Game~A / Game~B averages do not support claims of opening-phase specialization or second-seat defensive superiority.
 
 \begin{figure}[!htbp]

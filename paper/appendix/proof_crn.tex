@@ -1,7 +1,7 @@
 \subsection{Common Random Numbers (CRN) Variance Reduction Identity and Empirical Measurement}
 \label{app:proof_crn}
 
-In Monte Carlo candidate evaluation, an agent estimates the equity differential between two competing candidate plays $c_1, c_2 \in \cA_1$. Let $\omega = (\rack_2, d)$ denote an environmental draw comprising an unobserved opponent rack $\rack_2 \sim b(\rack_{\opp})$ and subsequent player replenishment draw $d \sim \mathrm{Hypergeometric}(\bag \setminus \rack_2, n)$.
+In Monte Carlo candidate evaluation, an agent estimates the equity differential between two competing candidate plays $c_1, c_2 \in \cA_1$. Let $\omega = (\rack_2, d)$ denote an environmental draw comprising an unobserved opponent rack $\rack_2 \sim b(\rack_{\opp})$ from unseen tiles $U = \bag \cup \rack_2$ and subsequent player replenishment draw $d \sim \mathrm{Hypergeometric}(U \setminus \rack_2, n)$.
 
 Let $V(c, \omega)$ denote the simulated return of candidate play $c$ under environmental realization $\omega$. The true expected equity difference is:
 \begin{equation}

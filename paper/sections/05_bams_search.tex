@@ -3,17 +3,17 @@
 
 \subsection{Asymmetric 2-Ply Sampled-Determinization Search}
 
-To balance lookahead fidelity against tournament move-time budgets, \algo\ implements \textbf{Belief-Augmented Monte Carlo Search (\bams)}, a 2-ply sampled-determinization estimator with Common Random Numbers (CRN), belief-weighted opponent rack sampling, and neural after-state valuation.
+To balance lookahead fidelity against tournament time budgets, \algo\ implements \textbf{Belief-Augmented Monte Carlo Search (\bams)}, a 2-ply sampled-determinization estimator with Common Random Numbers (CRN), belief-weighted opponent rack sampling, and neural after-state valuation.
 
-The search begins at the root game state by calling \magpie's compiled C move generator to enumerate legal moves ranked by static equity $\equity_{\mathrm{stat}}(c_i) = \score(c_i) + \leaveval(\rack_1 \setminus c_i)$. Candidates are pruned to a root beam of $K = 15$ plays (\texttt{candidate\_beam=15}) within a static deficit threshold (\texttt{max\_static\_deficit}), both adaptively modulated by score differential and bag count when \texttt{dynamic\_beam} is enabled.
+The search begins at the root game state by calling \magpie's compiled C move generator to enumerate legal moves ranked by static equity $\equity_{\mathrm{stat}}(c_i) = \score(c_i) + \leaveval(\rack_1 \setminus c_i)$. Candidates are pruned to a root beam of $K = 15$ plays (\nolinkurl{candidate_beam=15}) within a static deficit threshold (\nolinkurl{max_static_deficit}), both adaptively modulated by score differential and bag count when \nolinkurl{dynamic_beam} is enabled.
 
 For each surviving candidate $c_i$ producing post-move board $\board_i = \board \oplus c_i$, \bams\ draws $N = 24$ opponent rack samples $\rack_{\opp}^{(s)} \sim b_t(\rack_{\opp})$ (\texttt{num\_samples=24}) using CRN across candidates. For each sampled rack $\rack_{\opp}^{(s)}$, \magpie's \texttt{best\_reply} returns the opponent's single top-1 static-equity reply $\hat{o}_i^{(s)} \in \cA(\board_i, \rack_{\opp}^{(s)})$:
 \begin{equation}
     \hat{o}_i^{(s)} = \arg\max_{o \in \cA(\board_i, \rack_{\opp}^{(s)})} \Big[ \score(o) + \leaveval(\rack_{\opp}^{(s)} \setminus o) \Big].
 \end{equation}
-This yields the 2-ply after-state $s_i^{(s)} = (\board_i', \dots)$ with $\board_i' = \board_i \oplus \hat{o}_i^{(s)}$, which is evaluated in batch by the deep neural value network $\hat{V}$. In addition, for the top $K_{2\text{-ply}}$ placement candidates ($K_{2\text{-ply}} = 6, N_{2\text{-ply}} = 12$ in default \texttt{BAMSConfig}; $K_{2\text{-ply}} = 8, N_{2\text{-ply}} = 14$ in the calibrated \texttt{latest} preset) across the first $N_{2\text{-ply}}$ sampled worlds, \bams\ draws a replenishment rack $d^{(s)}$ without replacement from unseen tiles excluding $\rack_{\opp}^{(s)}$,
+This yields the 2-ply after-state $s_i^{(s)} = (\board_i', \dots)$ with $\board_i' = \board_i \oplus \hat{o}_i^{(s)}$, which is evaluated in batch by the deep neural value network $\hat{V}$. In addition, for the top $K_{2\text{-ply}}$ placement candidates ($K_{2\text{-ply}} = 6, N_{2\text{-ply}} = 12$ in default \texttt{BAMSConfig}; $K_{2\text{-ply}} = 8, N_{2\text{-ply}} = 14$ in the calibrated \texttt{latest} preset) across the first $N_{2\text{-ply}}$ sampled worlds, \bams\ draws a replenishment rack $d^{(s)}$ without replacement from unseen tiles $U \setminus \rack_{\opp}^{(s)}$ (where $U = \bag \cup \rack_{\opp}$),
 \begin{equation}
-    d^{(s)} \sim \mathrm{Hypergeometric}(\bag \setminus \rack_{\opp}^{(s)}, 7 - |\mathrm{leave}(c_i)|),
+    d^{(s)} \sim \mathrm{Hypergeometric}(U \setminus \rack_{\opp}^{(s)}, 7 - |\mathrm{leave}(c_i)|),
 \end{equation}
 and queries the top-1 static follow-up $\hat{r}_i^{(s)}$ on $\board_i'$ with rack $\rack_1'^{(s)} = \mathrm{leave}(c_i) \cup d^{(s)}$ to compute the mean 2-ply net exchange $\bar{E}_{2\text{-ply}}(c_i) = \frac{1}{N_{2\text{-ply}}} \sum_{s=1}^{N_{2\text{-ply}}} [\score(c_i) - \score(\hat{o}_i^{(s)}) + \equity_{\mathrm{stat}}(\hat{r}_i^{(s)})]$.
 
@@ -94,13 +94,13 @@ As illustrated in Figure~\ref{fig:negative_evidence}, standalone \bams\ maintain
 \begin{itemize}
     \item \textbf{Exchange:} $w(\texttt{?}) \leftarrow \max(0.05,\, 0.15\,w(\texttt{?}))$ and $w(\texttt{S}) \leftarrow \max(0.10,\, 0.25\,w(\texttt{S}))$.
     \item \textbf{Pass:} $w(\texttt{?}) \leftarrow \max(0.05,\, 0.10\,w(\texttt{?}))$ and $w(\texttt{S}) \leftarrow \max(0.05,\, 0.15\,w(\texttt{S}))$.
-    \item \textbf{Low-scoring placement ($\score(a_{\opp}) < 25$):} $w(\texttt{?}) \leftarrow \max(0.08,\, 0.40\,w(\texttt{?}))$. If \texttt{state\_before} and \texttt{engine} are supplied, the top $10$ pre-move candidates are checked and any unplayed tile $\ell \in \{\texttt{?}, \texttt{Z}, \texttt{Q}, \texttt{X}, \texttt{J}, \texttt{S}\}$ appearing in a missed $\ge 38$-point play is decayed via $w(\ell) \leftarrow \max(0.10,\, 0.35\,w(\ell))$. Conversely, a play scoring $\ge 50$ resets $w(\texttt{?}) = w(\texttt{S}) = 1.0$.
+    \item \textbf{Low-scoring placement ($\score(a_{\opp}) < 25$):} $w(\texttt{?}) \leftarrow \max(0.08,\, 0.40\,w(\texttt{?}))$. If \nolinkurl{state_before} and \texttt{engine} are supplied, the top $10$ pre-move candidates are checked and any unplayed tile $\ell \in \{\texttt{?}, \texttt{Z}, \texttt{Q}, \texttt{X}, \texttt{J}, \texttt{S}\}$ appearing in a missed $\ge 38$-point play is decayed via $w(\ell) \leftarrow \max(0.10,\, 0.35\,w(\ell))$. Conversely, a play scoring $\ge 50$ resets $w(\texttt{?}) = w(\texttt{S}) = 1.0$.
     \item \textbf{Bag replenishment:} After consuming $k$ tiles (retaining $7-k$ tiles and drawing $k$ fresh tiles with prior weight $1.0$), every tile weight regresses linearly toward $1.0$:
     \begin{equation}
         w_{\mathrm{new}}(\ell) = \frac{7 - k}{7}\,w_{\mathrm{old}}(\ell) + \frac{k}{7}\cdot 1.0.
     \end{equation}
 \end{itemize}
-Two implementation constraints are important for interpreting experimental results. First, during tournament evaluation (\texttt{alphable/platform/eval.py}), \texttt{record\_opponent\_move} intentionally passes \texttt{state\_before=None} so that no prior state holding hidden opponent information leaks across turns; consequently, only the pass, exchange, and $< 25$-point blank-decay rules are active in benchmark matches. Second, \textbf{Hybrid PIMC does not use the belief tracker}: \texttt{\_notify\_opponent\_move} skips \texttt{hybrid\_pimc=True} policies, and \magpie's native simulator draws unseen tiles uniformly.
+Two implementation constraints are important for interpreting experimental results. First, during tournament evaluation (\nolinkurl{alphable/platform/eval.py}), \nolinkurl{record_opponent_move} intentionally passes \nolinkurl{state_before=None} so that no prior state holding hidden opponent information leaks across turns; consequently, only the pass, exchange, and $< 25$-point blank-decay rules are active in benchmark matches. Second, \textbf{Hybrid PIMC does not use the belief tracker}: \nolinkurl{_notify_opponent_move} skips \nolinkurl{hybrid_pimc=True} policies, and \magpie's native simulator draws unseen tiles uniformly.
 
 \subsection{Volatility-Conditioned Margin Control}
 
@@ -120,13 +120,13 @@ contributing $\lambda_{\mathrm{vol}}(\Delta)\,w_{\mathrm{vol}}\,\tilde{\nu}(c_i)
 \subsection{The Hybrid PIMC Engine: Fusing Simulation with Neural Re-Ranking}
 \label{sec:hybrid_pimc}
 
-While 2-ply \bams\ captures immediate counterplay, our empirical audit (\S\ref{sec:critical_audit}) revealed that deep midgame play benefits substantially from multi-ply simulation lookahead in native C ($\sim 98,000$ rollouts per second).
+While 2-ply \bams\ captures immediate counterplay, our empirical audit (\S\ref{sec:critical_audit}) revealed that deep midgame play benefits substantially from multi-ply simulation lookahead in native C ($\sim 98,000$ nodes per second, \texttt{nps}, rather than full-game rollouts per second).
 
-To combine both paradigms, we developed the \textbf{\algo\ Hybrid PIMC Engine}, implemented in \texttt{bams.py} (\texttt{select\_move\_hybrid\_pimc}) and configured via \texttt{hybrid-pimc} in \texttt{policies.py}. The pipeline operates in four stages without opponent belief tracking:
+To combine both paradigms, we developed the \textbf{\algo\ Hybrid PIMC Engine}, implemented in \texttt{bams.py} (\nolinkurl{select_move_hybrid_pimc}) and configured via \texttt{hybrid-pimc} in \texttt{policies.py}. The pipeline operates in four stages without opponent belief tracking:
 \begin{enumerate}
-    \item \textbf{Candidate Generation:} \magpie's native C KWG/GADDAG move generator (with optional WMP and Positional Adjustment Terms \texttt{-pat CSW24}) generates the top $8$ candidates (\texttt{max\_candidates=8}). When $|\bag| = 0$, the engine delegates immediately to \magpie's exact alpha-beta endgame solver (\S\ref{sec:late_game}).
-    \item \textbf{Native C Rollouts:} \magpie's simulator (\texttt{simulate\_candidates}) runs $35$ Monte Carlo iterations per candidate (\texttt{sim\_iterations=35}), producing empirical simulated equity $\mathrm{sim\_equity}(c_i)$ and win probability $p_{\mathrm{win}}(c_i)$.
-    \item \textbf{Neural Value Evaluation:} For the top $4$ simulated contenders (\texttt{top\_sim = sim\_results[:4]}), the post-move state $s_i = \mathrm{apply\_move}(c_i)$ is encoded into a $32$-channel spatial board tensor via \texttt{to\_board\_tensor()} and a $64$-dimensional state vector via \texttt{to\_state\_vector()}, and scored by $\hat{V}_{\mathrm{net}}$.
+    \item \textbf{Candidate Generation:} \magpie's native C KWG/GADDAG move generator (with optional WMP and Positional Adjustment Terms \texttt{-pat CSW24}) generates the top $8$ candidates (\nolinkurl{max_candidates=8}). When $|\bag| = 0$, the engine delegates immediately to \magpie's exact alpha-beta endgame solver (\S\ref{sec:late_game}).
+    \item \textbf{Native C Rollouts:} \magpie's simulator (\nolinkurl{simulate_candidates}) runs $35$ Monte Carlo iterations per candidate (\nolinkurl{sim_iterations=35}), yielding empirical simulated equity $\mathrm{sim\_equity}(c_i)$ and win probability $p_{\mathrm{win}}(c_i)$.
+    \item \textbf{Neural Value Evaluation:} For the top $4$ simulated contenders (\nolinkurl{top_sim = sim_results[:4]}), the post-move state $s_i = \mathrm{apply\_move}(c_i)$ is encoded into a $32$-channel spatial board tensor via \nolinkurl{to_board_tensor()} and a $64$-dimensional state vector via \nolinkurl{to_state_vector()}, and scored by $\hat{V}_{\mathrm{net}}$.
     \item \textbf{Centered Composite Re-Ranking:} Each of the top $4$ candidates is re-ranked by centering win probability ($\Delta p_{\mathrm{win}}$), neural value ($\Delta \hat{V}_{\mathrm{net}}$), and topological volatility ($\Delta \nu$) around the top-$4$ beam means:
     \begin{equation}
         \label{eq:hybrid_formula}
