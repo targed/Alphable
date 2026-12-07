@@ -157,25 +157,38 @@ GAMES="${GAMES:-10000}"
 LEXICON="${LEXICON:-CSW24}"
 TAG="${TAG:-10k-hpc}"
 WORKERS="${SLURM_CPUS_PER_TASK:-16}"
+START_SEED="${START_SEED:-}"
+P1_OVERRIDES="${P1_OVERRIDES:-}"
+P2_OVERRIDES="${P2_OVERRIDES:-}"
 
 echo "Tournament Matchup : $MODEL vs $OPPONENT"
 echo "Total Games        : $GAMES (Duplicate Mode: $(($GAMES / 2)) symmetric pairs)"
 echo "Parallel Workers   : $WORKERS"
 echo "Lexicon            : $LEXICON"
+if [ -n "$START_SEED" ]; then echo "Start Seed         : $START_SEED"; fi
+if [ -n "$P1_OVERRIDES" ]; then echo "P1 Overrides       : $P1_OVERRIDES"; fi
+if [ -n "$P2_OVERRIDES" ]; then echo "P2 Overrides       : $P2_OVERRIDES"; fi
 echo "Memory / Worker    : MAGPIE_MAX_MEMORY_MB=$MAGPIE_MAX_MEMORY_MB"
 echo "Threads / Worker   : MAGPIE_THREADS=$MAGPIE_THREADS, OMP_NUM_THREADS=$OMP_NUM_THREADS"
 echo "Fault Recovery     : --resume ENABLED (Incremental Checkpoints in data/tournaments/checkpoints/)"
 
-$VENV_PYTHON -u cli.py tournament \
-    --model "$MODEL" \
-    --opponent "$OPPONENT" \
-    --games "$GAMES" \
-    --duplicate \
-    --parallel \
-    --workers "$WORKERS" \
-    --resume \
-    --tag "$TAG" \
+CMD_ARGS=(
+    -u cli.py tournament
+    --model "$MODEL"
+    --opponent "$OPPONENT"
+    --games "$GAMES"
+    --duplicate
+    --parallel
+    --workers "$WORKERS"
+    --resume
+    --tag "$TAG"
     --lexicon "$LEXICON"
+)
+if [ -n "$START_SEED" ]; then CMD_ARGS+=(--start-seed "$START_SEED"); fi
+if [ -n "$P1_OVERRIDES" ]; then CMD_ARGS+=(--p1-overrides "$P1_OVERRIDES"); fi
+if [ -n "$P2_OVERRIDES" ]; then CMD_ARGS+=(--p2-overrides "$P2_OVERRIDES"); fi
+
+"$VENV_PYTHON" "${CMD_ARGS[@]}"
 
 echo -e "\n==========================================================================="
 echo "   TOURNAMENT COMPLETED SUCCESSFULLY"

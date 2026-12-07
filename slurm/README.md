@@ -49,13 +49,23 @@ You can override hardware requests and tournament parameters directly from the c
 sbatch --cpus-per-task=32 --time=01:30:00 --mem=32G slurm/submit_tournament.slurm
 ```
 
-### Change Game Count or Matchup
-Use environment variables with `--export=ALL,...`:
+### Change Game Count, Matchup, Seed, or Overrides
+Export environment variables with `sbatch --export=ALL` (passing JSON overrides via environment variables avoids SLURM comma-splitting):
 ```bash
 # Run a quick 1,000-game test between 2-Ply BAMS (latest) and Base MAGPIE
-sbatch --cpus-per-task=16 --time=00:30:00 \
-    --export=ALL,GAMES=1000,MODEL=latest,OPPONENT=magpie,TAG=bams-vs-magpie-1k \
-    slurm/submit_tournament.slurm
+MODEL=latest OPPONENT=magpie GAMES=1000 START_SEED=200000 TAG=bams-vs-magpie-1k \
+    sbatch --cpus-per-task=16 --time=00:30:00 --export=ALL slurm/submit_tournament.slurm
+```
+
+Optional overrides supported by `submit_tournament.slurm` and `submit_tournament.sub`:
+* `START_SEED` — forwards `--start-seed <int>` when set.
+* `P1_OVERRIDES` / `P2_OVERRIDES` — JSON dicts forwarded as `--p1-overrides` / `--p2-overrides` when non-empty.
+
+### Submit the 5k-Pair Held-Out & Ablation Suite
+To inspect or submit all five 10,000-game (5,000-pair) evaluations on disjoint held-out seeds (`200000`–`400000`):
+```bash
+./slurm/submit_ablation_suite.sh --dry-run   # preview sbatch commands
+./slurm/submit_ablation_suite.sh             # submit all 5 jobs
 ```
 
 ---
