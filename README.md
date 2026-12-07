@@ -59,7 +59,7 @@ For the full list of presets (`5-frontiers`, `rl-gen1`, `scaled`, `v4-baseline`,
 
 ## Key Algorithmic Components
 
-- **Cross-Attention Value Network**: A 28-channel spatial board tensor processed by a ResNet-18 backbone and 4-head cross-attention between 7-tile rack token embeddings and 225 board tokens, distilled with Huber loss from 500,000 positions.
+- **Cross-Attention Value Network**: A 32-channel spatial board tensor processed by a ResNet-18 backbone and 8-head cross-attention fusing the pooled 512-dimensional board embedding with a 64-dimensional rack and game-state encoder, distilled with Huber loss ($\delta = 0.1$) from 25,409 Macondo-annotated Woogles.io positions.
 - **Belief-Augmented Monte Carlo Search (BAMS)**: Asymmetric 2-ply nested lookahead over belief-weighted opponent rack samples, avoiding the strategy fusion issue in standard PIMC.
 - **Hybrid PIMC & Volatility Control**: Combines native C PIMC rollouts (~98,000 rollouts/sec) with neural value re-ranking and score-dependent volatility margin control.
 - **Bayesian Negative-Evidence Tracking**: Updates posterior opponent tile beliefs from observed plays. If an opponent passes up an open 60-point bingo lane, the tracker lowers the posterior probability of power tiles ($?$, S).
@@ -141,8 +141,8 @@ graph TD
     A --> D["Bayesian Opponent Rack Tracker"]
     D -->|"Negative-Evidence Posterior"| E["Opponent Rack Belief Distribution"]
     C & E --> F["2-Ply Nested Counterplay Lookahead"]
-    F -->|"Simulated Board After-States"| G["28-Channel Spatial Board Tensor"]
-    A --> H["7-Tile Rack Token Embeddings"]
+    F -->|"Simulated Board After-States"| G["32-Channel Spatial Board Tensor"]
+    A --> H["64-Dim Rack & State Feature Vector"]
     G & H --> I["ResNet-18 Cross-Attention Value Net"]
     I --> J["Context-Aware Positional Equity"]
     J --> K["Volatility Margin Controller"]

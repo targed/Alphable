@@ -1,7 +1,7 @@
 \section{Neural Value Network and Cross-Attention Architecture}
 \label{sec:neural_architecture}
 
-In classical Scrabble engines, board state evaluation is completely decoupled from rack leave evaluation: tabular leave values (such as KLV and KLV2) assess the quality of unplayed letters in isolation, blind to whether the board presents open triple-word lanes, constricted clusters, or accessible vowel hooks. To resolve this structural deficiency, \algo\ introduces a unified deep neural value network that jointly conditions board topology on rack composition.
+In classical Scrabble engines, board state evaluation is completely decoupled from rack leave evaluation: tabular leave values (such as KLV and KLV2) assess the quality of unplayed letters in isolation, blind to whether the board presents open triple-word lanes, constricted clusters, or accessible vowel hooks. To resolve this structural deficiency, \algo\ introduces a unified deep neural value network that jointly conditions spatial board topology on rack and game-state context.
 
 \begin{figure*}[t]
 \centering
@@ -9,7 +9,6 @@ In classical Scrabble engines, board state evaluation is completely decoupled fr
     box/.style={rectangle, draw=black!70, rounded corners=3pt, fill=blue!5, inner sep=6pt, text width=2.4cm, align=center, font=\footnotesize},
     neural/.style={rectangle, draw=purple!80!black, rounded corners=3pt, fill=purple!10, inner sep=6pt, text width=2.6cm, align=center, font=\footnotesize},
     sim/.style={rectangle, draw=teal!80!black, rounded corners=3pt, fill=teal!10, inner sep=6pt, text width=2.6cm, align=center, font=\footnotesize},
-    bayes/.style={rectangle, draw=orange!80!black, rounded corners=3pt, fill=orange!10, inner sep=6pt, text width=2.6cm, align=center, font=\footnotesize},
     outbox/.style={rectangle, draw=green!60!black, rounded corners=3pt, fill=green!10, inner sep=6pt, text width=2.8cm, align=center, font=\footnotesize\bfseries},
     arrow/.style={-{Stealth[scale=1.0]}, thick, draw=black!70}
 ]
@@ -18,61 +17,67 @@ In classical Scrabble engines, board state evaluation is completely decoupled fr
 \node[box] (input) {Current State\\$(\mathbf{B}, \mathbf{r}_1, U, \Delta)$};
 \node[box, right=1.0cm of input] (gen) {C Candidate Generator\\(Top-$K$ Beam)};
 \node[sim, right=1.0cm of gen, yshift=1.2cm] (pimc) {Compiled PIMC Rollouts\\($\sim 98,000$ rolls/s)};
-\node[neural, right=1.0cm of gen, yshift=-1.2cm] (net) {Cross-Attention Net\\(ResNet + Rack Synergy)};
-\node[bayes, above=0.7cm of pimc] (belief) {Bayesian Belief Tracker\\(Negative Evidence)};
+\node[neural, right=1.0cm of gen, yshift=-1.2cm] (net) {Cross-Attention Net\\(ResNet-18 + State Fusion)};
 \node[outbox, right=1.2cm of gen, xshift=3.2cm] (eval) {Composite Scoring \& Decision\\$\hat{Q}_{\mathrm{hybrid}} - \lambda \mathrm{Var} \to a^*$};
 
 % Arrows
 \draw[arrow] (input) -- (gen);
 \draw[arrow] (gen) |- (pimc);
 \draw[arrow] (gen) |- (net);
-\draw[arrow] (belief) -- (pimc);
-\draw[arrow] (input) |- (belief);
 \draw[arrow] (pimc) -| (eval);
 \draw[arrow] (net) -| (eval);
 
 \end{tikzpicture}
-\caption{System architecture of the \algo\ Hybrid PIMC framework. The compiled C candidate generator supplies candidate plays to both a high-throughput PIMC simulation engine (conditioned on Bayesian opponent belief tracking) and a deep cross-attention value network. A margin-aware volatility controller integrates both valuations into a final composite decision.}
+\caption{System architecture of the \algo\ Hybrid PIMC framework. The compiled C candidate generator supplies candidate plays to both a high-throughput PIMC simulation engine and a deep cross-attention value network. A margin-aware volatility controller integrates both valuations into a final composite decision. (Bayesian opponent belief tracking is part of standalone 2-ply \bams\ rather than Hybrid PIMC.)}
 \label{fig:architecture}
 \end{figure*}
 
 \subsection{Input Tensor Representation}
 
-The input to the \algo\ value network consists of two coordinated representations: a multi-channel spatial tensor representing the board grid and a discrete token sequence representing the rack. 
+The input to the \algo\ value network (\texttt{V4ValueNetwork}) consists of two coordinated representations: a multi-channel spatial tensor encoding the board grid and a $64$-dimensional vector summarizing the player's rack, leave, bag, and game state.
 
-The spatial board state is encoded as a tensor $\mathbf{X}_{\mathrm{board}} \in \mathbb{R}^{28 \times 15 \times 15}$. Channels $0$ through $25$ correspond to binary one-hot indicator planes for the English alphabet characters $\text{A}$ through $\text{Z}$, recording the tile letter placed at each square. Channel $26$ provides a binary indicator plane for blank tiles, which designate valid words on the board but contribute zero nominal letter score. Channel $27$ contains a normalized premium multiplier grid that encodes the static geometry of Double Letter ($\times 1.2$), Triple Letter ($\times 1.5$), Double Word ($\times 2.0$), and Triple Word ($\times 3.0$) coordinates. 
+The spatial board state is encoded as a tensor $\mathbf{X}_{\mathrm{board}} \in \mathbb{R}^{32 \times 15 \times 15}$ via \texttt{GameState.to\_board\_tensor()}. Channels $0$ through $25$ correspond to binary one-hot indicator planes for the English alphabet letters $\text{A}$ through $\text{Z}$ placed on the board. Channel $26$ provides a binary indicator plane for designated blank tiles, which represent valid letters on the board while contributing zero nominal letter score. Channels $27$ through $30$ encode four dynamic binary indicator planes for open premium squares---Double Letter (DL), Triple Letter (TL), Double Word (DW), and Triple Word (TW), respectively---each taking the value $1.0$ when the square is unoccupied and $0.0$ once covered. Channel $31$ provides a binary rack-letter overlap plane marking board squares occupied by letters currently held on the player's rack, highlighting anchor and hook opportunities.
 
-Complementing the spatial tensor, the player's unplayed rack tiles are encoded as a discrete token sequence $\mathbf{X}_{\mathrm{rack}} \in \mathbb{Z}^7$. Each rack tile token is mapped through a learned embedding table into a dense $d = 64$-dimensional vector:
-\begin{equation}
-    \mathbf{E}_{\mathrm{rack}} = \mathrm{Embedding}(\mathbf{X}_{\mathrm{rack}}) \in \mathbb{R}^{7 \times 64}
-\end{equation}
-Empty rack slots, which arise when the tile bag is exhausted and fewer than seven tiles remain, are represented by a reserved padding token.
+Complementing the spatial tensor, the player's rack and global context are encoded as a continuous feature vector $\mathbf{x}_{\mathrm{state}} \in \mathbb{R}^{64}$ via \texttt{GameState.to\_state\_vector()}:
+\begin{itemize}
+    \item \textbf{Rack counts (dims $0$--$26$):} Multiplicity counts for letters $\text{A}$--$\text{Z}$ (dims $0$--$25$) and blank (`?') tiles (dim $26$) on the player's rack.
+    \item \textbf{Score and bag context (dims $27$--$28$):} Normalized score differential $(\mathrm{score} - \mathrm{opp\_score}) / 500.0$ and remaining bag count $\mathrm{bag\_count} / 100.0$.
+    \item \textbf{Leave summary features (dims $29$--$35$):} Seven structural metrics---leave length $/7.0$, vowel count $/7.0$, consonant count $/7.0$, binary has-blank flag, binary has-\texttt{S} flag, duplicate-letter penalty $/7.0$, and binary empty-leave flag.
+    \item \textbf{Unseen tile ratios (dims $36$--$62$):} Unseen tile counts for $\text{A}$--$\text{Z}$ normalized by each letter's standard bag multiplicity (dims $36$--$61$) and unseen blank count divided by $2.0$ (dim $62$).
+    \item \textbf{Belief confidence (dim $63$):} Bayesian rack inference confidence score in $[0.0, 1.0]$, defaulting to $0.0$ during offline distillation and Hybrid PIMC evaluation.
+\end{itemize}
 
 \subsection{Cross-Attention Backbone Architecture}
 
-The dual inputs are processed through a hybrid convolutional and cross-attentive backbone, depicted in Figure~\ref{fig:architecture}. The spatial board tensor $\mathbf{X}_{\mathrm{board}}$ is initially processed by a $7 \times 7$ convolutional layer with $64$ filters, unit stride, and padding of $3$, followed by Batch Normalization and a Rectified Linear Unit (ReLU) activation. The resulting activations traverse four residual blocks modeled on the ResNet-18 architecture, extracting high-level spatial and combinatorial features into a tensor $\mathbf{F}_{\mathrm{board}} \in \mathbb{R}^{64 \times 15 \times 15}$.
+The dual inputs are processed through a ResNet-18 spatial encoder, a state MLP encoder, and a multi-head cross-attention fusion block.
 
-To enable direct interaction between the rack and spatial features, $\mathbf{F}_{\mathrm{board}}$ is flattened across its spatial dimensions into a sequence of $225$ spatial visual tokens:
-\begin{equation}
-    \mathbf{K}_{\mathrm{board}}, \mathbf{V}_{\mathrm{board}} = \mathbf{F}_{\mathrm{board}}^{\top} \in \mathbb{R}^{225 \times 64}
-\end{equation}
-We formulate a multi-head cross-attention mechanism with $h = 4$ heads, where the seven rack tile embeddings serve as queries $\mathbf{Q} = \mathbf{E}_{\mathrm{rack}} \mathbf{W}_Q$, and the spatial board tokens serve as keys $\mathbf{K} = \mathbf{K}_{\mathrm{board}} \mathbf{W}_K$ and values $\mathbf{V} = \mathbf{V}_{\mathrm{board}} \mathbf{W}_V$:
-\begin{equation}
-    \mathrm{Attention}(\mathbf{Q}, \mathbf{K}, \mathbf{V}) = \mathrm{softmax}\left( \frac{\mathbf{Q} \mathbf{K}^\top}{\sqrt{d_k}} \right) \mathbf{V}
-\end{equation}
-where $d_k = 16$. This cross-attention formulation allows each individual rack tile (such as an unplayed `S' or blank) to dynamically attend to specific board coordinates (such as open triple-word hook lanes or parallel vowel slots), producing a context-dependent synergy embedding.
+First, \texttt{ResNet18BoardEncoder} processes $\mathbf{X}_{\mathrm{board}} \in \mathbb{R}^{32 \times 15 \times 15}$ through an initial $3 \times 3$ convolutional layer ($32 \to 64$ channels, stride $1$, padding $1$, no bias) followed by Batch Normalization and a Rectified Linear Unit (ReLU), preserving the $15 \times 15$ spatial resolution. The activations pass through four ResNet-18 stages of two \texttt{BasicBlock} residual units each ($8$ residual blocks total), with strides $(1, 2, 2, 2)$ and channel widths $(64, 128, 256, 512)$. A global \texttt{AdaptiveAvgPool2d((1, 1))} layer and a linear projection ($512 \to 512$) produce a single pooled board embedding $\mathbf{f}_{\mathrm{board}} \in \mathbb{R}^{512}$ (shape $(B, 512)$ per batch).
 
-The attended rack representations are averaged via global pooling and concatenated with the globally pooled board representation. The concatenated vector passes through a multi-layer perceptron with Layer Normalization ($128 \to 64 \to 1$) to produce a predicted scalar equity offset $\hat{V}(s) \in \mathbb{R}$.
+In parallel, \texttt{StateEncoder} maps the $64$-dimensional state vector $\mathbf{x}_{\mathrm{state}}$ through a two-layer MLP ($64 \to 256 \to 512$) with \texttt{LayerNorm} after each linear transformation and a \texttt{GELU} activation on the hidden layer, producing $\mathbf{f}_{\mathrm{state}} \in \mathbb{R}^{512}$.
+
+To condition spatial board features on the rack and game state, \texttt{CrossAttentionFusion} applies \texttt{nn.MultiheadAttention} with embedding dimension $D = 512$, $h = 8$ heads ($d_k = 64$ per head), and dropout $0.1$. The pooled board embedding serves as the query $\mathbf{Q} = \mathbf{f}_{\mathrm{board}} \in \mathbb{R}^{1 \times 512}$ attending to the state embedding as key and value $\mathbf{K} = \mathbf{V} = \mathbf{f}_{\mathrm{state}} \in \mathbb{R}^{1 \times 512}$:
+\begin{equation}
+    \mathrm{Attention}(\mathbf{Q}, \mathbf{K}, \mathbf{V}) = \mathrm{softmax}\!\left( \frac{\mathbf{Q} \mathbf{K}^\top}{\sqrt{d_k}} \right) \mathbf{V}
+\end{equation}
+The attended representation is combined with $\mathbf{f}_{\mathrm{board}}$ via a residual connection and \texttt{LayerNorm}, then passed through a position-wise feed-forward network ($512 \to 1024 \to 512$ with \texttt{GELU} and dropout $0.1$) and a second residual \texttt{LayerNorm} to yield the fused vector $\mathbf{z} \in \mathbb{R}^{512}$.
+
+Finally, \texttt{equity\_head} maps $\mathbf{z}$ through a three-layer MLP ($512 \to 128 \to 32 \to 1$, with \texttt{LayerNorm(128)}, \texttt{GELU}, and dropout $0.1$ after the first linear layer, and \texttt{GELU} after the second) followed by a $\tanh$ output activation, returning a bounded normalized equity estimate $\hat{V}(s) \in [-1.0, 1.0]$. Although \texttt{V4ValueNetwork} also defines optional auxiliary geometric heads (\texttt{bingo\_head} and \texttt{hook\_head}), they are unused during standard batch evaluation (\texttt{evaluate\_batch}).
 
 \subsection{Distillation and Robust Huber Training}
 
-Training an equity network directly from self-play in Scrabble presents severe convergence challenges due to the heavy-tailed variance of 50-point bingo bonuses and random tile draws. We circumvent this instability by adopting a supervised distillation framework. The network is trained on a curated corpus of 500,000 tournament game positions, annotated with asymptotic leaf evaluations derived from deep Monte Carlo rollouts and KLV2 evaluations.
+Training an equity network directly from self-play in Scrabble presents severe convergence challenges due to the high variance of 50-point bingo bonuses and stochastic tile draws. We circumvent this instability through supervised knowledge distillation. The network is trained on a corpus of $25,409$ tournament game positions ($22,869$ training and $2,540$ validation, a $90/10$ split) collected from Woogles.io games ($\ge 1800$ Elo via \texttt{collect\_woogles.py}) and annotated with \macondo\ static and search analysis (\texttt{macondo\_distill.py}). Each position's regression target combines \macondo's top-move equity with the final game score margin under bounded $\tanh$ scaling:
+\begin{equation}
+    y = 0.75 \tanh\!\left(\frac{\mathrm{top\_equity}}{50.0}\right) + 0.25 \tanh\!\left(\frac{\mathrm{final\_margin}}{100.0}\right)
+\end{equation}
+This formulation bounds targets to $[-1, 1]$ (empirically spanning $[-0.641, +0.996]$ across the distilled corpus).
 
-To prevent occasional triple-triple blowouts ($\ge 150$ points) from distorting network weights during gradient descent, we optimize the parameters using a robust Huber loss with threshold $\delta = 1.0$:
+On these $\tanh$-bounded targets, we optimize the network with a Huber loss at threshold $\delta = 0.1$:
 \begin{equation}
     \mathcal{L}_\delta(y, \hat{y}) = \begin{cases}
         \frac{1}{2} (y - \hat{y})^2 & \text{for } |y - \hat{y}| \le \delta \\
         \delta \cdot (|y - \hat{y}| - \frac{1}{2} \delta) & \text{otherwise}
     \end{cases}
 \end{equation}
-The distilled value network achieves an inference latency of $4.2$ milliseconds on a single GPU and $14.8$ milliseconds on a standard 8-core CPU, making it practical for real-time candidate re-ranking during competitive match play.
+Training uses \texttt{AdamW} ($\mathrm{lr} = 10^{-4}$, weight decay $10^{-4}$, cosine annealing to $10^{-6}$), batch size $128$, gradient norm clipping at $1.0$, and $30$ epochs (\texttt{train\_value.py}). The best checkpoint (\texttt{v4\_value\_net\_best.pt}, saved at epoch $25$) achieved a validation Huber loss of $0.00930$, Pearson correlation $r = 0.7388$ with the normalized regression targets, and $r = 0.5762$ with raw \macondo\ equity.
+
+Across $50$ timed CPU inference iterations (after $10$ warmup iterations, $16$ CPU threads, CUDA unavailable on the audit host), the distilled model achieved a mean latency of $2.82\text{ ms}$ at $\text{batch}=1$ (median $2.66\text{ ms}$, p95 $3.57\text{ ms}$), $10.98\text{ ms}$ at $\text{batch}=15$ (median $10.97\text{ ms}$, p95 $11.07\text{ ms}$), and $48.67\text{ ms}$ at $\text{batch}=100$ (median $48.63\text{ ms}$, p95 $49.34\text{ ms}$), supporting real-time candidate re-ranking during match play.
