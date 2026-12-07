@@ -2,7 +2,9 @@
 """Measure verified V4ValueNetwork latency and empirical CRN variance reduction."""
 
 from __future__ import annotations
-import json, sys, time
+import json
+import sys
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 import numpy as np
@@ -17,6 +19,7 @@ from alphable.models.belief_net import BayesianRackInference
 from alphable.models.value_net import V4ValueNetwork
 from alphable.platform.eval import GameSimulator
 from alphable.platform.policies import build_policy
+from alphable.search.bams import BAMSConfig
 
 CKPT_PATH = REPO_ROOT / "alphable/models/checkpoints/v4_value_net_best.pt"
 OUT_PATH = REPO_ROOT / "data/audit/m5_verified_telemetry.json"
@@ -25,7 +28,7 @@ OUT_PATH = REPO_ROOT / "data/audit/m5_verified_telemetry.json"
 def load_model(device: str) -> V4ValueNetwork:
     model = V4ValueNetwork(board_channels=32, state_dim=64, feature_dim=512, num_heads=8)
     ckpt = torch.load(CKPT_PATH, map_location=device, weights_only=False)
-    model.load_state_dict(ckpt.get("model_state_dict", ckpt), strict=False)
+    model.load_state_dict(ckpt.get("model_state_dict", ckpt))
     return model.to(device).eval()
 
 
@@ -87,7 +90,12 @@ def sample_midgame_positions(engine: MagpieEngine, target_positions: int = 35) -
 
 
 def eval_candidates(
-    engine: MagpieEngine, model: V4ValueNetwork, state: GameState, cands: List[Any], racks: List[str], value_weight: float
+    engine: MagpieEngine,
+    model: V4ValueNetwork,
+    state: GameState,
+    cands: List[Any],
+    racks: List[str],
+    cfg: BAMSConfig,
 ) -> np.ndarray:
     scores = np.zeros((len(cands), len(racks)), dtype=np.float64)
     eval_states, mapping = [], []
@@ -97,7 +105,9 @@ def eval_candidates(
             reply = engine.best_reply(after, opp_r)
             opp_score = reply.score if (reply is not None and reply.is_placement) else 0
             res_state = after.apply_move(reply) if (reply is not None and reply.is_placement) else after
-            scores[c_idx, s_idx] = float(cand.score - opp_score)
+            scores[c_idx, s_idx] = float(
+                cfg.static_equity_weight * cand.equity - cfg.opp_penalty_weight * opp_score
+            )
             eval_states.append(res_state)
             mapping.append((c_idx, s_idx))
     boards = torch.stack([s.to_board_tensor() for s in eval_states])
@@ -105,11 +115,12 @@ def eval_candidates(
     with torch.no_grad():
         vals = model.evaluate_batch(boards, vecs).squeeze(1).cpu().numpy()
     for idx, (c_idx, s_idx) in enumerate(mapping):
-        scores[c_idx, s_idx] += value_weight * float(vals[idx])
+        scores[c_idx, s_idx] += cfg.value_weight * float(vals[idx])
     return scores
 
 
-def measure_crn(num_positions: int = 35, num_samples: int = 24, value_weight: float = 4.5) -> Dict[str, Any]:
+def measure_crn(num_positions: int = 50, num_samples: int = 24) -> Dict[str, Any]:
+    cfg = BAMSConfig(device="cpu")
     engine = MagpieEngine(lexicon="CSW24")
     model = load_model("cpu")
     belief = BayesianRackInference()
@@ -118,8 +129,8 @@ def measure_crn(num_positions: int = 35, num_samples: int = 24, value_weight: fl
     for p_idx, (state, cands) in enumerate(positions):
         racks_a = ["".join(r) for r in belief.sample_opponent_racks(state, num_samples=num_samples, seed=1000 + p_idx)]
         racks_b = ["".join(r) for r in belief.sample_opponent_racks(state, num_samples=num_samples, seed=50000 + p_idx)]
-        va = eval_candidates(engine, model, state, cands, racks_a, value_weight)
-        vb = eval_candidates(engine, model, state, cands, racks_b, value_weight)
+        va = eval_candidates(engine, model, state, cands, racks_a, cfg)
+        vb = eval_candidates(engine, model, state, cands, racks_b, cfg)
         for i in range(len(cands)):
             for j in range(i + 1, len(cands)):
                 x, y, y_ind = va[i], va[j], vb[j]
@@ -135,7 +146,9 @@ def measure_crn(num_positions: int = 35, num_samples: int = 24, value_weight: fl
         "num_candidate_pairs": len(var_crn),
         "num_valid_corr_pairs": len(rhos),
         "samples_per_candidate": num_samples,
-        "value_weight": value_weight,
+        "static_equity_weight": cfg.static_equity_weight,
+        "opp_penalty_weight": cfg.opp_penalty_weight,
+        "value_weight": cfg.value_weight,
         "pearson_rho_mean": round(float(np.mean(rhos)), 4),
         "pearson_rho_median": round(float(np.median(rhos)), 4),
         "pearson_rho_std": round(float(np.std(rhos, ddof=1)), 4),

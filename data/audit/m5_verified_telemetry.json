@@ -1,7 +1,7 @@
 {
   "meta": {
     "checkpoint": "alphable/models/checkpoints/v4_value_net_best.pt",
-    "timestamp_utc": "2026-12-07T20:23:57Z",
+    "timestamp_utc": "2026-12-07T20:30:51Z",
     "warmup_iters": 10,
     "timed_iters": 50,
     "cpu_threads": 16
@@ -10,44 +10,46 @@
     "cpu": {
       "batch_1": {
         "batch_size": 1,
-        "mean_ms": 3.8186,
-        "median_ms": 3.794,
-        "std_ms": 0.7402,
-        "p95_ms": 5.1539
+        "mean_ms": 2.8172,
+        "median_ms": 2.658,
+        "std_ms": 0.3841,
+        "p95_ms": 3.5737
       },
       "batch_15": {
         "batch_size": 15,
-        "mean_ms": 9.5077,
-        "median_ms": 9.6519,
-        "std_ms": 0.5128,
-        "p95_ms": 10.2049
+        "mean_ms": 10.983,
+        "median_ms": 10.9671,
+        "std_ms": 0.0536,
+        "p95_ms": 11.0745
       },
       "batch_100": {
         "batch_size": 100,
-        "mean_ms": 48.3729,
-        "median_ms": 48.4496,
-        "std_ms": 0.6581,
-        "p95_ms": 49.2777
+        "mean_ms": 48.6736,
+        "median_ms": 48.633,
+        "std_ms": 0.3972,
+        "p95_ms": 49.3418
       }
     },
     "gpu": null,
-    "gpu_note": "CUDA runtime unavailable (OSError: [Errno 30] Read-only file system: '/home/targed/.triton')"
+    "gpu_note": "CUDA not available"
   },
   "crn_variance_reduction": {
-    "num_positions": 35,
-    "num_candidate_pairs": 210,
-    "num_valid_corr_pairs": 210,
+    "num_positions": 50,
+    "num_candidate_pairs": 300,
+    "num_valid_corr_pairs": 300,
     "samples_per_candidate": 24,
+    "static_equity_weight": 1.0,
+    "opp_penalty_weight": 0.12,
     "value_weight": 4.5,
-    "pearson_rho_mean": 0.7554,
-    "pearson_rho_median": 0.7999,
-    "pearson_rho_std": 0.2309,
-    "mean_var_delta_crn": 189.931,
-    "mean_var_delta_irn_empirical": 871.904,
-    "mean_var_delta_irn_theoretical": 837.4264,
-    "var_ratio_crn_over_irn_empirical": 0.2178,
-    "var_ratio_crn_over_irn_theoretical": 0.2268,
-    "variance_reduction_pct_empirical": 78.22,
-    "variance_reduction_pct_theoretical": 77.32
+    "pearson_rho_mean": 0.7582,
+    "pearson_rho_median": 0.8101,
+    "pearson_rho_std": 0.2211,
+    "mean_var_delta_crn": 3.0155,
+    "mean_var_delta_irn_empirical": 14.5622,
+    "mean_var_delta_irn_theoretical": 13.384,
+    "var_ratio_crn_over_irn_empirical": 0.2071,
+    "var_ratio_crn_over_irn_theoretical": 0.2253,
+    "variance_reduction_pct_empirical": 79.29,
+    "variance_reduction_pct_theoretical": 77.47
   }
 }
