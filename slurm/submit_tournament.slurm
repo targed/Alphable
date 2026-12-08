@@ -20,7 +20,7 @@
 #SBATCH --job-name=alphable-10k
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=24
-#SBATCH --time=10:00:00
+#SBATCH --time=18:00:00
 #SBATCH --mem=128G
 #SBATCH --mail-type=begin,end,fail,requeue
 #SBATCH --mail-user=ltkhg4@mst.edu
