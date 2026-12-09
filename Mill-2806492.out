@@ -1,0 +1,80 @@
+===========================================================================
+   MISSOURI S&T 'THE MILL' - ALPHABLE V4 BATCH TOURNAMENT
+===========================================================================
+SLURM Job ID        : 2806492
+SLURM Job Name      : alphable-ablation-belief
+Execution Node      : compute-14-36.mill
+Assigned Cores      : 24
+Working Directory   : /home/ltkhg4/Code/git/Alphable
+Start Timestamp     : Tue Dec  8 15:53:37 CST 2026
+===========================================================================
+
+[Step 1/5] Checking Environment Modules...
+Loading module python/3.11.7...
+Loading module gcc/12.2.0...
+Using C compiler: /share/apps/common/gcc/12.2.0/bin/gcc (gcc (GCC) 12.2.0)
+Using base Python: /share/apps/common/python/3.11.7/bin/python3 (Python 3.11.7)
+
+[Step 2/5] Bootstrapping Virtual Environment...
+Found existing virtual environment at venv.
+
+[Step 3/5] Verifying Native C Engine & Applying Cluster Patches...
+[Patcher] MAGPIE compatibility check complete.
+Verified native C engine library exists: vendor/magpie/bin/libmagpie.so
+
+[Step 4/5] Verifying Checkpoints & Data Directories...
+
+[Step 5/5] Launching Parallel Tournament Execution...
+Tournament Matchup : latest vs latest
+Total Games        : 10000 (Duplicate Mode: 5000 symmetric pairs)
+Parallel Workers   : 24
+Lexicon            : CSW24
+Start Seed         : 350000
+P2 Overrides       : {"use_belief_tracker": false}
+Memory / Worker    : MAGPIE_MAX_MEMORY_MB=512
+Threads / Worker   : MAGPIE_THREADS=1, OMP_NUM_THREADS=1
+Fault Recovery     : --resume ENABLED (Incremental Checkpoints in data/tournaments/checkpoints/)
+===========================================================================
+   ALPHABLE V4 PARALLEL TOURNAMENT: latest vs latest
+   Total Games: 10000 (5000 duplicate pairs) | Workers: 24
+   Checkpoint Journal: /home/ltkhg4/Code/git/Alphable/data/tournaments/checkpoints/latest_vs_latest_ablation-belief.checkpoint.jsonl (Resume: ON)
+===========================================================================
+[Checkpoint] Resumed 4997/5000 pairs from /home/ltkhg4/Code/git/Alphable/data/tournaments/checkpoints/latest_vs_latest_ablation-belief.checkpoint.jsonl
+Running 3 remaining pairs across 24 parallel worker processes...
+Pair 4167/5000 [Seed 479146]: V4-Champion 425+416=841 pts vs V4-Champion 419+417=836 pts | Net: +5 pts | V4-Champion WON MATCH
+Pair 3600/5000 [Seed 461569]: V4-Champion 432+423=855 pts vs V4-Champion 520+463=983 pts | Net: -128 pts | V4-Champion WON MATCH
+Pair 3713/5000 [Seed 465072]: V4-Champion 535+523=1058 pts vs V4-Champion 467+386=853 pts | Net: +205 pts | V4-Champion WON MATCH
+
+===========================================================================
+ PARALLEL DUPLICATE TOURNAMENT RESULTS SUMMARY (ZERO TILE LUCK)
+===========================================================================
+Matchup: Alphable V4 Scaled 2-Ply + Volatility (Champion) vs Alphable V4 Scaled 2-Ply + Volatility (Champion)
+Total Games Played: 10000 (5000 duplicate pairs) across 24 workers in 32183.7s (3.22s/game)
+Match Pair Record : 2427W - 2379L - 194D (50.5% Match Win Rate for V4-Champion)
+V4-Champion Mean Score: 457.8 pts (Bingos/Game: 2.31)
+V4-Champion Mean Score: 457.8 pts (Bingos/Game: 2.31)
+Net Score Spread  : +0.0 pts per game in favor of V4-Champion
+Phase Net Spreads : Opening +0.2 | Midgame -0.2 | Pre-End +0.1 | End -0.2 pts/game
+---------------------------------------------------------------------------
+ STATISTICAL SIGNIFICANCE (ZERO TILE LUCK TEST)
+---------------------------------------------------------------------------
+Match Win Rate (95% CI) : 50.5% ± 1.4% [49.1% — 51.9%]
+Net Spread (95% CI)     : +0.0 ± 1.6 pts/game [-1.6 — +1.6 pts]
+Paired t-Test (H0: Δ=0) : t = 0.05, p-value = 0.9602 (Not Yet Statistically Significant (p >= 0.05))
+===========================================================================
+
+---------------------------------------------------------------------------
+ PERSISTED TELEMETRY & LEDGER RECORD
+---------------------------------------------------------------------------
+ ✓ Run ID        : run_20261209_005009
+ ✓ Telemetry File: data/tournaments/run_20261209_005009_V4-Champion_vs_V4-Champion_10000g_dup_ablation-belief.json
+ ✓ History Ledger: data/tournaments/tournament_history.jsonl
+ Tip: View past runs with 'python cli.py history'
+      Compare runs with   'python cli.py history --compare <run1> <run2>'
+===========================================================================
+
+===========================================================================
+   TOURNAMENT COMPLETED SUCCESSFULLY
+   Finished Timestamp: Wed Dec  9 00:50:12 CST 2026
+   Output Logs Saved : Mill-2806492.out
+===========================================================================

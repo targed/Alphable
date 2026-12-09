@@ -1,0 +1,354 @@
+===========================================================================
+   MISSOURI S&T 'THE MILL' - ALPHABLE V4 BATCH TOURNAMENT
+===========================================================================
+SLURM Job ID        : 2806489
+SLURM Job Name      : alphable-heldout-matched
+Execution Node      : compute-14-11.mill
+Assigned Cores      : 24
+Working Directory   : /home/ltkhg4/Code/git/Alphable
+Start Timestamp     : Tue Dec  8 15:53:37 CST 2026
+===========================================================================
+
+[Step 1/5] Checking Environment Modules...
+Loading module python/3.11.7...
+Loading module gcc/12.2.0...
+Using C compiler: /share/apps/common/gcc/12.2.0/bin/gcc (gcc (GCC) 12.2.0)
+Using base Python: /share/apps/common/python/3.11.7/bin/python3 (Python 3.11.7)
+
+[Step 2/5] Bootstrapping Virtual Environment...
+Found existing virtual environment at venv.
+
+[Step 3/5] Verifying Native C Engine & Applying Cluster Patches...
+[Patcher] MAGPIE compatibility check complete.
+Verified native C engine library exists: vendor/magpie/bin/libmagpie.so
+
+[Step 4/5] Verifying Checkpoints & Data Directories...
+
+[Step 5/5] Launching Parallel Tournament Execution...
+Tournament Matchup : hybrid-pimc vs magpie-matched
+Total Games        : 10000 (Duplicate Mode: 5000 symmetric pairs)
+Parallel Workers   : 24
+Lexicon            : CSW24
+Start Seed         : 200000
+Memory / Worker    : MAGPIE_MAX_MEMORY_MB=512
+Threads / Worker   : MAGPIE_THREADS=1, OMP_NUM_THREADS=1
+Fault Recovery     : --resume ENABLED (Incremental Checkpoints in data/tournaments/checkpoints/)
+===========================================================================
+   ALPHABLE V4 PARALLEL TOURNAMENT: hybrid-pimc vs magpie-matched
+   Total Games: 10000 (5000 duplicate pairs) | Workers: 24
+   Checkpoint Journal: /home/ltkhg4/Code/git/Alphable/data/tournaments/checkpoints/hybrid-pimc_vs_magpie-matched_heldout-matched.checkpoint.jsonl (Resume: ON)
+===========================================================================
+[Checkpoint] Resumed 4722/5000 pairs from /home/ltkhg4/Code/git/Alphable/data/tournaments/checkpoints/hybrid-pimc_vs_magpie-matched_heldout-matched.checkpoint.jsonl
+Running 278 remaining pairs across 24 parallel worker processes...
+Pair 4744/5000 [Seed 347033]: Hybrid-PIMC 412+375=787 pts vs MAGPIE-Matched 331+383=714 pts | Net: +73 pts | Hybrid-PIMC WON MATCH
+Pair 4738/5000 [Seed 346847]: Hybrid-PIMC 475+387=862 pts vs MAGPIE-Matched 416+485=901 pts | Net: -39 pts | MAGPIE-Matched WON MATCH
+Pair 4732/5000 [Seed 346661]: Hybrid-PIMC 456+498=954 pts vs MAGPIE-Matched 478+472=950 pts | Net: +4 pts | Hybrid-PIMC WON MATCH
+Pair 4736/5000 [Seed 346785]: Hybrid-PIMC 468+390=858 pts vs MAGPIE-Matched 414+429=843 pts | Net: +15 pts | Hybrid-PIMC WON MATCH
+Pair 4589/5000 [Seed 342228]: Hybrid-PIMC 402+383=785 pts vs MAGPIE-Matched 313+410=723 pts | Net: +62 pts | Hybrid-PIMC WON MATCH
+Pair 4743/5000 [Seed 347002]: Hybrid-PIMC 482+407=889 pts vs MAGPIE-Matched 427+369=796 pts | Net: +93 pts | Hybrid-PIMC WON MATCH
+Pair 4389/5000 [Seed 336028]: Hybrid-PIMC 420+400=820 pts vs MAGPIE-Matched 469+447=916 pts | Net: -96 pts | MAGPIE-Matched WON MATCH
+Pair 4731/5000 [Seed 346630]: Hybrid-PIMC 453+293=746 pts vs MAGPIE-Matched 258+425=683 pts | Net: +63 pts | Hybrid-PIMC WON MATCH
+Pair 4745/5000 [Seed 347064]: Hybrid-PIMC 398+380=778 pts vs MAGPIE-Matched 415+435=850 pts | Net: -72 pts | MAGPIE-Matched WON MATCH
+Pair 4740/5000 [Seed 346909]: Hybrid-PIMC 394+387=781 pts vs MAGPIE-Matched 390+380=770 pts | Net: +11 pts | Hybrid-PIMC WON MATCH
+Pair 4739/5000 [Seed 346878]: Hybrid-PIMC 495+377=872 pts vs MAGPIE-Matched 390+471=861 pts | Net: +11 pts | Hybrid-PIMC WON MATCH
+Pair 4741/5000 [Seed 346940]: Hybrid-PIMC 495+420=915 pts vs MAGPIE-Matched 395+501=896 pts | Net: +19 pts | Hybrid-PIMC WON MATCH
+Pair 4737/5000 [Seed 346816]: Hybrid-PIMC 332+330=662 pts vs MAGPIE-Matched 373+332=705 pts | Net: -43 pts | MAGPIE-Matched WON MATCH
+Pair 4746/5000 [Seed 347095]: Hybrid-PIMC 446+395=841 pts vs MAGPIE-Matched 429+432=861 pts | Net: -20 pts | MAGPIE-Matched WON MATCH
+Pair 4734/5000 [Seed 346723]: Hybrid-PIMC 390+367=757 pts vs MAGPIE-Matched 339+440=779 pts | Net: -22 pts | MAGPIE-Matched WON MATCH
+Pair 4735/5000 [Seed 346754]: Hybrid-PIMC 329+428=757 pts vs MAGPIE-Matched 500+298=798 pts | Net: -41 pts | MAGPIE-Matched WON MATCH
+Pair 4009/5000 [Seed 324248]: Hybrid-PIMC 380+337=717 pts vs MAGPIE-Matched 423+325=748 pts | Net: -31 pts | MAGPIE-Matched WON MATCH
+Pair 4730/5000 [Seed 346599]: Hybrid-PIMC 416+392=808 pts vs MAGPIE-Matched 442+409=851 pts | Net: -43 pts | MAGPIE-Matched WON MATCH
+Pair 4662/5000 [Seed 344491]: Hybrid-PIMC 507+283=790 pts vs MAGPIE-Matched 404+429=833 pts | Net: -43 pts | MAGPIE-Matched WON MATCH
+Pair 4742/5000 [Seed 346971]: Hybrid-PIMC 435+352=787 pts vs MAGPIE-Matched 375+408=783 pts | Net: +4 pts | Hybrid-PIMC WON MATCH
+Pair 4722/5000 [Seed 346351]: Hybrid-PIMC 458+368=826 pts vs MAGPIE-Matched 397+418=815 pts | Net: +11 pts | Hybrid-PIMC WON MATCH
+Pair 4726/5000 [Seed 346475]: Hybrid-PIMC 464+366=830 pts vs MAGPIE-Matched 391+399=790 pts | Net: +40 pts | Hybrid-PIMC WON MATCH
+Pair 4729/5000 [Seed 346568]: Hybrid-PIMC 388+519=907 pts vs MAGPIE-Matched 470+410=880 pts | Net: +27 pts | Hybrid-PIMC WON MATCH
+Pair 4748/5000 [Seed 347157]: Hybrid-PIMC 406+422=828 pts vs MAGPIE-Matched 340+309=649 pts | Net: +179 pts | Hybrid-PIMC WON MATCH
+Pair 4753/5000 [Seed 347312]: Hybrid-PIMC 548+427=975 pts vs MAGPIE-Matched 344+544=888 pts | Net: +87 pts | Hybrid-PIMC WON MATCH
+Pair 4747/5000 [Seed 347126]: Hybrid-PIMC 324+322=646 pts vs MAGPIE-Matched 355+469=824 pts | Net: -178 pts | MAGPIE-Matched WON MATCH
+Pair 4752/5000 [Seed 347281]: Hybrid-PIMC 480+505=985 pts vs MAGPIE-Matched 476+393=869 pts | Net: +116 pts | Hybrid-PIMC WON MATCH
+Pair 4749/5000 [Seed 347188]: Hybrid-PIMC 444+575=1019 pts vs MAGPIE-Matched 353+350=703 pts | Net: +316 pts | Hybrid-PIMC WON MATCH
+Pair 4760/5000 [Seed 347529]: Hybrid-PIMC 479+423=902 pts vs MAGPIE-Matched 467+487=954 pts | Net: -52 pts | MAGPIE-Matched WON MATCH
+Pair 4755/5000 [Seed 347374]: Hybrid-PIMC 460+446=906 pts vs MAGPIE-Matched 357+357=714 pts | Net: +192 pts | Hybrid-PIMC WON MATCH
+Pair 4751/5000 [Seed 347250]: Hybrid-PIMC 446+409=855 pts vs MAGPIE-Matched 506+334=840 pts | Net: +15 pts | Hybrid-PIMC WON MATCH
+Pair 4762/5000 [Seed 347591]: Hybrid-PIMC 357+273=630 pts vs MAGPIE-Matched 328+387=715 pts | Net: -85 pts | MAGPIE-Matched WON MATCH
+Pair 4756/5000 [Seed 347405]: Hybrid-PIMC 426+490=916 pts vs MAGPIE-Matched 332+381=713 pts | Net: +203 pts | Hybrid-PIMC WON MATCH
+Pair 4750/5000 [Seed 347219]: Hybrid-PIMC 471+456=927 pts vs MAGPIE-Matched 387+378=765 pts | Net: +162 pts | Hybrid-PIMC WON MATCH
+Pair 4757/5000 [Seed 347436]: Hybrid-PIMC 440+434=874 pts vs MAGPIE-Matched 378+525=903 pts | Net: -29 pts | MAGPIE-Matched WON MATCH
+Pair 4761/5000 [Seed 347560]: Hybrid-PIMC 337+431=768 pts vs MAGPIE-Matched 477+309=786 pts | Net: -18 pts | MAGPIE-Matched WON MATCH
+Pair 4765/5000 [Seed 347684]: Hybrid-PIMC 475+309=784 pts vs MAGPIE-Matched 387+464=851 pts | Net: -67 pts | MAGPIE-Matched WON MATCH
+Pair 4758/5000 [Seed 347467]: Hybrid-PIMC 381+531=912 pts vs MAGPIE-Matched 483+400=883 pts | Net: +29 pts | Hybrid-PIMC WON MATCH
+Pair 4766/5000 [Seed 347715]: Hybrid-PIMC 449+288=737 pts vs MAGPIE-Matched 321+396=717 pts | Net: +20 pts | Hybrid-PIMC WON MATCH
+Pair 4759/5000 [Seed 347498]: Hybrid-PIMC 325+310=635 pts vs MAGPIE-Matched 390+331=721 pts | Net: -86 pts | MAGPIE-Matched WON MATCH
+Pair 4768/5000 [Seed 347777]: Hybrid-PIMC 479+364=843 pts vs MAGPIE-Matched 367+402=769 pts | Net: +74 pts | Hybrid-PIMC WON MATCH
+Pair 4767/5000 [Seed 347746]: Hybrid-PIMC 421+399=820 pts vs MAGPIE-Matched 463+422=885 pts | Net: -65 pts | MAGPIE-Matched WON MATCH
+Pair 4763/5000 [Seed 347622]: Hybrid-PIMC 358+417=775 pts vs MAGPIE-Matched 398+442=840 pts | Net: -65 pts | MAGPIE-Matched WON MATCH
+Pair 4771/5000 [Seed 347870]: Hybrid-PIMC 528+340=868 pts vs MAGPIE-Matched 394+459=853 pts | Net: +15 pts | Hybrid-PIMC WON MATCH
+Pair 4754/5000 [Seed 347343]: Hybrid-PIMC 397+364=761 pts vs MAGPIE-Matched 367+420=787 pts | Net: -26 pts | MAGPIE-Matched WON MATCH
+Pair 4764/5000 [Seed 347653]: Hybrid-PIMC 340+466=806 pts vs MAGPIE-Matched 406+467=873 pts | Net: -67 pts | MAGPIE-Matched WON MATCH
+Pair 4770/5000 [Seed 347839]: Hybrid-PIMC 371+359=730 pts vs MAGPIE-Matched 352+313=665 pts | Net: +65 pts | Hybrid-PIMC WON MATCH
+Pair 4773/5000 [Seed 347932]: Hybrid-PIMC 335+486=821 pts vs MAGPIE-Matched 424+386=810 pts | Net: +11 pts | Hybrid-PIMC WON MATCH
+Pair 4772/5000 [Seed 347901]: Hybrid-PIMC 486+428=914 pts vs MAGPIE-Matched 383+368=751 pts | Net: +163 pts | Hybrid-PIMC WON MATCH
+Pair 4776/5000 [Seed 348025]: Hybrid-PIMC 343+462=805 pts vs MAGPIE-Matched 409+331=740 pts | Net: +65 pts | Hybrid-PIMC WON MATCH
+Pair 4774/5000 [Seed 347963]: Hybrid-PIMC 381+388=769 pts vs MAGPIE-Matched 413+389=802 pts | Net: -33 pts | MAGPIE-Matched WON MATCH
+Pair 4780/5000 [Seed 348149]: Hybrid-PIMC 579+356=935 pts vs MAGPIE-Matched 407+491=898 pts | Net: +37 pts | Hybrid-PIMC WON MATCH
+Pair 4778/5000 [Seed 348087]: Hybrid-PIMC 471+343=814 pts vs MAGPIE-Matched 366+518=884 pts | Net: -70 pts | MAGPIE-Matched WON MATCH
+Pair 4769/5000 [Seed 347808]: Hybrid-PIMC 438+372=810 pts vs MAGPIE-Matched 441+380=821 pts | Net: -11 pts | MAGPIE-Matched WON MATCH
+Pair 4786/5000 [Seed 348335]: Hybrid-PIMC 398+373=771 pts vs MAGPIE-Matched 349+469=818 pts | Net: -47 pts | MAGPIE-Matched WON MATCH
+Pair 4777/5000 [Seed 348056]: Hybrid-PIMC 402+408=810 pts vs MAGPIE-Matched 454+418=872 pts | Net: -62 pts | MAGPIE-Matched WON MATCH
+Pair 4781/5000 [Seed 348180]: Hybrid-PIMC 429+451=880 pts vs MAGPIE-Matched 301+531=832 pts | Net: +48 pts | Hybrid-PIMC WON MATCH
+Pair 4787/5000 [Seed 348366]: Hybrid-PIMC 446+367=813 pts vs MAGPIE-Matched 354+345=699 pts | Net: +114 pts | Hybrid-PIMC WON MATCH
+Pair 4785/5000 [Seed 348304]: Hybrid-PIMC 346+382=728 pts vs MAGPIE-Matched 405+422=827 pts | Net: -99 pts | MAGPIE-Matched WON MATCH
+Pair 4775/5000 [Seed 347994]: Hybrid-PIMC 328+513=841 pts vs MAGPIE-Matched 480+349=829 pts | Net: +12 pts | Hybrid-PIMC WON MATCH
+Pair 4789/5000 [Seed 348428]: Hybrid-PIMC 443+362=805 pts vs MAGPIE-Matched 387+414=801 pts | Net: +4 pts | Hybrid-PIMC WON MATCH
+Pair 4779/5000 [Seed 348118]: Hybrid-PIMC 395+446=841 pts vs MAGPIE-Matched 362+281=643 pts | Net: +198 pts | Hybrid-PIMC WON MATCH
+Pair 4783/5000 [Seed 348242]: Hybrid-PIMC 488+376=864 pts vs MAGPIE-Matched 315+496=811 pts | Net: +53 pts | Hybrid-PIMC WON MATCH
+Pair 4788/5000 [Seed 348397]: Hybrid-PIMC 375+382=757 pts vs MAGPIE-Matched 406+368=774 pts | Net: -17 pts | MAGPIE-Matched WON MATCH
+Pair 4782/5000 [Seed 348211]: Hybrid-PIMC 308+491=799 pts vs MAGPIE-Matched 451+368=819 pts | Net: -20 pts | MAGPIE-Matched WON MATCH
+Pair 4784/5000 [Seed 348273]: Hybrid-PIMC 554+448=1002 pts vs MAGPIE-Matched 349+450=799 pts | Net: +203 pts | Hybrid-PIMC WON MATCH
+Pair 4790/5000 [Seed 348459]: Hybrid-PIMC 428+384=812 pts vs MAGPIE-Matched 390+412=802 pts | Net: +10 pts | Hybrid-PIMC WON MATCH
+Pair 4791/5000 [Seed 348490]: Hybrid-PIMC 439+428=867 pts vs MAGPIE-Matched 439+452=891 pts | Net: -24 pts | MAGPIE-Matched WON MATCH
+Pair 4798/5000 [Seed 348707]: Hybrid-PIMC 399+381=780 pts vs MAGPIE-Matched 423+404=827 pts | Net: -47 pts | MAGPIE-Matched WON MATCH
+Pair 4796/5000 [Seed 348645]: Hybrid-PIMC 421+422=843 pts vs MAGPIE-Matched 377+374=751 pts | Net: +92 pts | Hybrid-PIMC WON MATCH
+Pair 4795/5000 [Seed 348614]: Hybrid-PIMC 375+423=798 pts vs MAGPIE-Matched 387+461=848 pts | Net: -50 pts | MAGPIE-Matched WON MATCH
+Pair 4792/5000 [Seed 348521]: Hybrid-PIMC 443+445=888 pts vs MAGPIE-Matched 415+401=816 pts | Net: +72 pts | Hybrid-PIMC WON MATCH
+Pair 4802/5000 [Seed 348831]: Hybrid-PIMC 384+359=743 pts vs MAGPIE-Matched 416+361=777 pts | Net: -34 pts | MAGPIE-Matched WON MATCH
+Pair 4800/5000 [Seed 348769]: Hybrid-PIMC 467+386=853 pts vs MAGPIE-Matched 309+368=677 pts | Net: +176 pts | Hybrid-PIMC WON MATCH
+Pair 4794/5000 [Seed 348583]: Hybrid-PIMC 473+384=857 pts vs MAGPIE-Matched 380+383=763 pts | Net: +94 pts | Hybrid-PIMC WON MATCH
+Pair 4793/5000 [Seed 348552]: Hybrid-PIMC 506+396=902 pts vs MAGPIE-Matched 393+506=899 pts | Net: +3 pts | Hybrid-PIMC WON MATCH
+Pair 4806/5000 [Seed 348955]: Hybrid-PIMC 424+397=821 pts vs MAGPIE-Matched 487+475=962 pts | Net: -141 pts | MAGPIE-Matched WON MATCH
+Pair 4799/5000 [Seed 348738]: Hybrid-PIMC 337+410=747 pts vs MAGPIE-Matched 469+381=850 pts | Net: -103 pts | MAGPIE-Matched WON MATCH
+Pair 4801/5000 [Seed 348800]: Hybrid-PIMC 423+450=873 pts vs MAGPIE-Matched 364+312=676 pts | Net: +197 pts | Hybrid-PIMC WON MATCH
+Pair 4803/5000 [Seed 348862]: Hybrid-PIMC 359+428=787 pts vs MAGPIE-Matched 509+379=888 pts | Net: -101 pts | MAGPIE-Matched WON MATCH
+Pair 4804/5000 [Seed 348893]: Hybrid-PIMC 552+363=915 pts vs MAGPIE-Matched 367+478=845 pts | Net: +70 pts | Hybrid-PIMC WON MATCH
+Pair 4808/5000 [Seed 349017]: Hybrid-PIMC 513+381=894 pts vs MAGPIE-Matched 390+500=890 pts | Net: +4 pts | Hybrid-PIMC WON MATCH
+Pair 4805/5000 [Seed 348924]: Hybrid-PIMC 427+388=815 pts vs MAGPIE-Matched 436+474=910 pts | Net: -95 pts | MAGPIE-Matched WON MATCH
+Pair 4809/5000 [Seed 349048]: Hybrid-PIMC 402+348=750 pts vs MAGPIE-Matched 371+449=820 pts | Net: -70 pts | MAGPIE-Matched WON MATCH
+Pair 4814/5000 [Seed 349203]: Hybrid-PIMC 433+464=897 pts vs MAGPIE-Matched 434+438=872 pts | Net: +25 pts | Hybrid-PIMC WON MATCH
+Pair 4811/5000 [Seed 349110]: Hybrid-PIMC 402+476=878 pts vs MAGPIE-Matched 454+486=940 pts | Net: -62 pts | MAGPIE-Matched WON MATCH
+Pair 4813/5000 [Seed 349172]: Hybrid-PIMC 429+332=761 pts vs MAGPIE-Matched 394+399=793 pts | Net: -32 pts | MAGPIE-Matched WON MATCH
+Pair 4816/5000 [Seed 349265]: Hybrid-PIMC 418+335=753 pts vs MAGPIE-Matched 368+417=785 pts | Net: -32 pts | MAGPIE-Matched WON MATCH
+Pair 4797/5000 [Seed 348676]: Hybrid-PIMC 436+401=837 pts vs MAGPIE-Matched 400+433=833 pts | Net: +4 pts | Hybrid-PIMC WON MATCH
+Pair 4815/5000 [Seed 349234]: Hybrid-PIMC 430+397=827 pts vs MAGPIE-Matched 397+430=827 pts | Net: +0 pts | MATCH TIED
+Pair 4817/5000 [Seed 349296]: Hybrid-PIMC 416+431=847 pts vs MAGPIE-Matched 445+429=874 pts | Net: -27 pts | MAGPIE-Matched WON MATCH
+Pair 4819/5000 [Seed 349358]: Hybrid-PIMC 321+496=817 pts vs MAGPIE-Matched 487+361=848 pts | Net: -31 pts | MAGPIE-Matched WON MATCH
+Pair 4807/5000 [Seed 348986]: Hybrid-PIMC 489+350=839 pts vs MAGPIE-Matched 357+519=876 pts | Net: -37 pts | MAGPIE-Matched WON MATCH
+Pair 4810/5000 [Seed 349079]: Hybrid-PIMC 395+415=810 pts vs MAGPIE-Matched 501+365=866 pts | Net: -56 pts | MAGPIE-Matched WON MATCH
+Pair 4824/5000 [Seed 349513]: Hybrid-PIMC 388+389=777 pts vs MAGPIE-Matched 394+457=851 pts | Net: -74 pts | MAGPIE-Matched WON MATCH
+Pair 4821/5000 [Seed 349420]: Hybrid-PIMC 471+413=884 pts vs MAGPIE-Matched 434+418=852 pts | Net: +32 pts | Hybrid-PIMC WON MATCH
+Pair 4820/5000 [Seed 349389]: Hybrid-PIMC 494+435=929 pts vs MAGPIE-Matched 434+419=853 pts | Net: +76 pts | Hybrid-PIMC WON MATCH
+Pair 4828/5000 [Seed 349637]: Hybrid-PIMC 391+374=765 pts vs MAGPIE-Matched 368+331=699 pts | Net: +66 pts | Hybrid-PIMC WON MATCH
+Pair 4830/5000 [Seed 349699]: Hybrid-PIMC 434+533=967 pts vs MAGPIE-Matched 502+444=946 pts | Net: +21 pts | Hybrid-PIMC WON MATCH
+Pair 4826/5000 [Seed 349575]: Hybrid-PIMC 334+293=627 pts vs MAGPIE-Matched 387+431=818 pts | Net: -191 pts | MAGPIE-Matched WON MATCH
+Pair 4825/5000 [Seed 349544]: Hybrid-PIMC 467+379=846 pts vs MAGPIE-Matched 359+403=762 pts | Net: +84 pts | Hybrid-PIMC WON MATCH
+Pair 4818/5000 [Seed 349327]: Hybrid-PIMC 403+445=848 pts vs MAGPIE-Matched 429+348=777 pts | Net: +71 pts | Hybrid-PIMC WON MATCH
+Pair 4833/5000 [Seed 349792]: Hybrid-PIMC 436+475=911 pts vs MAGPIE-Matched 481+490=971 pts | Net: -60 pts | MAGPIE-Matched WON MATCH
+Pair 4822/5000 [Seed 349451]: Hybrid-PIMC 395+417=812 pts vs MAGPIE-Matched 385+406=791 pts | Net: +21 pts | Hybrid-PIMC WON MATCH
+Pair 4831/5000 [Seed 349730]: Hybrid-PIMC 489+363=852 pts vs MAGPIE-Matched 326+504=830 pts | Net: +22 pts | Hybrid-PIMC WON MATCH
+Pair 4829/5000 [Seed 349668]: Hybrid-PIMC 496+429=925 pts vs MAGPIE-Matched 378+483=861 pts | Net: +64 pts | Hybrid-PIMC WON MATCH
+Pair 4832/5000 [Seed 349761]: Hybrid-PIMC 432+423=855 pts vs MAGPIE-Matched 382+373=755 pts | Net: +100 pts | Hybrid-PIMC WON MATCH
+Pair 4836/5000 [Seed 349885]: Hybrid-PIMC 436+313=749 pts vs MAGPIE-Matched 323+463=786 pts | Net: -37 pts | MAGPIE-Matched WON MATCH
+Pair 4823/5000 [Seed 349482]: Hybrid-PIMC 439+376=815 pts vs MAGPIE-Matched 435+524=959 pts | Net: -144 pts | MAGPIE-Matched WON MATCH
+Pair 4835/5000 [Seed 349854]: Hybrid-PIMC 413+519=932 pts vs MAGPIE-Matched 492+415=907 pts | Net: +25 pts | Hybrid-PIMC WON MATCH
+Pair 4840/5000 [Seed 350009]: Hybrid-PIMC 379+332=711 pts vs MAGPIE-Matched 368+447=815 pts | Net: -104 pts | MAGPIE-Matched WON MATCH
+Pair 4844/5000 [Seed 350133]: Hybrid-PIMC 430+433=863 pts vs MAGPIE-Matched 458+438=896 pts | Net: -33 pts | MAGPIE-Matched WON MATCH
+Pair 4838/5000 [Seed 349947]: Hybrid-PIMC 316+466=782 pts vs MAGPIE-Matched 403+386=789 pts | Net: -7 pts | MAGPIE-Matched WON MATCH
+Pair 4837/5000 [Seed 349916]: Hybrid-PIMC 380+400=780 pts vs MAGPIE-Matched 373+386=759 pts | Net: +21 pts | Hybrid-PIMC WON MATCH
+Pair 4842/5000 [Seed 350071]: Hybrid-PIMC 459+427=886 pts vs MAGPIE-Matched 436+477=913 pts | Net: -27 pts | MAGPIE-Matched WON MATCH
+Pair 4827/5000 [Seed 349606]: Hybrid-PIMC 389+521=910 pts vs MAGPIE-Matched 394+370=764 pts | Net: +146 pts | Hybrid-PIMC WON MATCH
+Pair 4841/5000 [Seed 350040]: Hybrid-PIMC 447+323=770 pts vs MAGPIE-Matched 412+472=884 pts | Net: -114 pts | MAGPIE-Matched WON MATCH
+Pair 4847/5000 [Seed 350226]: Hybrid-PIMC 464+472=936 pts vs MAGPIE-Matched 411+395=806 pts | Net: +130 pts | Hybrid-PIMC WON MATCH
+Pair 4845/5000 [Seed 350164]: Hybrid-PIMC 364+406=770 pts vs MAGPIE-Matched 326+451=777 pts | Net: -7 pts | MAGPIE-Matched WON MATCH
+Pair 4839/5000 [Seed 349978]: Hybrid-PIMC 410+442=852 pts vs MAGPIE-Matched 445+418=863 pts | Net: -11 pts | MAGPIE-Matched WON MATCH
+Pair 4846/5000 [Seed 350195]: Hybrid-PIMC 402+430=832 pts vs MAGPIE-Matched 419+335=754 pts | Net: +78 pts | Hybrid-PIMC WON MATCH
+Pair 4851/5000 [Seed 350350]: Hybrid-PIMC 486+393=879 pts vs MAGPIE-Matched 426+485=911 pts | Net: -32 pts | MAGPIE-Matched WON MATCH
+Pair 4834/5000 [Seed 349823]: Hybrid-PIMC 412+307=719 pts vs MAGPIE-Matched 344+403=747 pts | Net: -28 pts | MAGPIE-Matched WON MATCH
+Pair 4843/5000 [Seed 350102]: Hybrid-PIMC 473+441=914 pts vs MAGPIE-Matched 491+395=886 pts | Net: +28 pts | Hybrid-PIMC WON MATCH
+Pair 4850/5000 [Seed 350319]: Hybrid-PIMC 352+473=825 pts vs MAGPIE-Matched 467+328=795 pts | Net: +30 pts | Hybrid-PIMC WON MATCH
+Pair 4852/5000 [Seed 350381]: Hybrid-PIMC 413+417=830 pts vs MAGPIE-Matched 477+444=921 pts | Net: -91 pts | MAGPIE-Matched WON MATCH
+Pair 4849/5000 [Seed 350288]: Hybrid-PIMC 531+378=909 pts vs MAGPIE-Matched 405+396=801 pts | Net: +108 pts | Hybrid-PIMC WON MATCH
+Pair 4854/5000 [Seed 350443]: Hybrid-PIMC 433+424=857 pts vs MAGPIE-Matched 436+413=849 pts | Net: +8 pts | Hybrid-PIMC WON MATCH
+Pair 4857/5000 [Seed 350536]: Hybrid-PIMC 394+429=823 pts vs MAGPIE-Matched 401+412=813 pts | Net: +10 pts | Hybrid-PIMC WON MATCH
+Pair 4862/5000 [Seed 350691]: Hybrid-PIMC 476+392=868 pts vs MAGPIE-Matched 402+429=831 pts | Net: +37 pts | Hybrid-PIMC WON MATCH
+Pair 4861/5000 [Seed 350660]: Hybrid-PIMC 459+429=888 pts vs MAGPIE-Matched 447+463=910 pts | Net: -22 pts | MAGPIE-Matched WON MATCH
+Pair 4865/5000 [Seed 350784]: Hybrid-PIMC 524+461=985 pts vs MAGPIE-Matched 327+433=760 pts | Net: +225 pts | Hybrid-PIMC WON MATCH
+Pair 4853/5000 [Seed 350412]: Hybrid-PIMC 385+388=773 pts vs MAGPIE-Matched 425+453=878 pts | Net: -105 pts | MAGPIE-Matched WON MATCH
+Pair 4859/5000 [Seed 350598]: Hybrid-PIMC 416+358=774 pts vs MAGPIE-Matched 499+438=937 pts | Net: -163 pts | MAGPIE-Matched WON MATCH
+Pair 4864/5000 [Seed 350753]: Hybrid-PIMC 526+453=979 pts vs MAGPIE-Matched 411+373=784 pts | Net: +195 pts | Hybrid-PIMC WON MATCH
+Pair 4856/5000 [Seed 350505]: Hybrid-PIMC 389+465=854 pts vs MAGPIE-Matched 462+428=890 pts | Net: -36 pts | MAGPIE-Matched WON MATCH
+Pair 4863/5000 [Seed 350722]: Hybrid-PIMC 433+340=773 pts vs MAGPIE-Matched 474+461=935 pts | Net: -162 pts | MAGPIE-Matched WON MATCH
+Pair 4855/5000 [Seed 350474]: Hybrid-PIMC 311+407=718 pts vs MAGPIE-Matched 403+327=730 pts | Net: -12 pts | MAGPIE-Matched WON MATCH
+Pair 4848/5000 [Seed 350257]: Hybrid-PIMC 662+362=1024 pts vs MAGPIE-Matched 324+542=866 pts | Net: +158 pts | Hybrid-PIMC WON MATCH
+Pair 4858/5000 [Seed 350567]: Hybrid-PIMC 393+424=817 pts vs MAGPIE-Matched 389+477=866 pts | Net: -49 pts | MAGPIE-Matched WON MATCH
+Pair 4868/5000 [Seed 350877]: Hybrid-PIMC 370+520=890 pts vs MAGPIE-Matched 439+346=785 pts | Net: +105 pts | Hybrid-PIMC WON MATCH
+Pair 4866/5000 [Seed 350815]: Hybrid-PIMC 412+399=811 pts vs MAGPIE-Matched 419+525=944 pts | Net: -133 pts | MAGPIE-Matched WON MATCH
+Pair 4871/5000 [Seed 350970]: Hybrid-PIMC 408+389=797 pts vs MAGPIE-Matched 366+446=812 pts | Net: -15 pts | MAGPIE-Matched WON MATCH
+Pair 4860/5000 [Seed 350629]: Hybrid-PIMC 394+448=842 pts vs MAGPIE-Matched 336+384=720 pts | Net: +122 pts | Hybrid-PIMC WON MATCH
+Pair 4873/5000 [Seed 351032]: Hybrid-PIMC 343+445=788 pts vs MAGPIE-Matched 231+452=683 pts | Net: +105 pts | Hybrid-PIMC WON MATCH
+Pair 4869/5000 [Seed 350908]: Hybrid-PIMC 427+350=777 pts vs MAGPIE-Matched 363+420=783 pts | Net: -6 pts | MAGPIE-Matched WON MATCH
+Pair 4867/5000 [Seed 350846]: Hybrid-PIMC 417+510=927 pts vs MAGPIE-Matched 468+364=832 pts | Net: +95 pts | Hybrid-PIMC WON MATCH
+Pair 4875/5000 [Seed 351094]: Hybrid-PIMC 400+367=767 pts vs MAGPIE-Matched 361+392=753 pts | Net: +14 pts | Hybrid-PIMC WON MATCH
+Pair 4872/5000 [Seed 351001]: Hybrid-PIMC 395+555=950 pts vs MAGPIE-Matched 440+381=821 pts | Net: +129 pts | Hybrid-PIMC WON MATCH
+Pair 4870/5000 [Seed 350939]: Hybrid-PIMC 367+322=689 pts vs MAGPIE-Matched 347+454=801 pts | Net: -112 pts | MAGPIE-Matched WON MATCH
+Pair 4880/5000 [Seed 351249]: Hybrid-PIMC 362+526=888 pts vs MAGPIE-Matched 489+456=945 pts | Net: -57 pts | MAGPIE-Matched WON MATCH
+Pair 4877/5000 [Seed 351156]: Hybrid-PIMC 537+445=982 pts vs MAGPIE-Matched 342+467=809 pts | Net: +173 pts | Hybrid-PIMC WON MATCH
+Pair 4876/5000 [Seed 351125]: Hybrid-PIMC 469+367=836 pts vs MAGPIE-Matched 353+425=778 pts | Net: +58 pts | Hybrid-PIMC WON MATCH
+Pair 4874/5000 [Seed 351063]: Hybrid-PIMC 406+327=733 pts vs MAGPIE-Matched 402+429=831 pts | Net: -98 pts | MAGPIE-Matched WON MATCH
+Pair 4886/5000 [Seed 351435]: Hybrid-PIMC 409+352=761 pts vs MAGPIE-Matched 324+426=750 pts | Net: +11 pts | Hybrid-PIMC WON MATCH
+Pair 4883/5000 [Seed 351342]: Hybrid-PIMC 468+336=804 pts vs MAGPIE-Matched 248+416=664 pts | Net: +140 pts | Hybrid-PIMC WON MATCH
+Pair 4882/5000 [Seed 351311]: Hybrid-PIMC 544+355=899 pts vs MAGPIE-Matched 355+544=899 pts | Net: +0 pts | MATCH TIED
+Pair 4879/5000 [Seed 351218]: Hybrid-PIMC 382+432=814 pts vs MAGPIE-Matched 429+430=859 pts | Net: -45 pts | MAGPIE-Matched WON MATCH
+Pair 4889/5000 [Seed 351528]: Hybrid-PIMC 420+449=869 pts vs MAGPIE-Matched 374+393=767 pts | Net: +102 pts | Hybrid-PIMC WON MATCH
+Pair 4878/5000 [Seed 351187]: Hybrid-PIMC 459+395=854 pts vs MAGPIE-Matched 414+480=894 pts | Net: -40 pts | MAGPIE-Matched WON MATCH
+Pair 4885/5000 [Seed 351404]: Hybrid-PIMC 463+299=762 pts vs MAGPIE-Matched 388+456=844 pts | Net: -82 pts | MAGPIE-Matched WON MATCH
+Pair 4890/5000 [Seed 351559]: Hybrid-PIMC 383+343=726 pts vs MAGPIE-Matched 396+411=807 pts | Net: -81 pts | MAGPIE-Matched WON MATCH
+Pair 4892/5000 [Seed 351621]: Hybrid-PIMC 303+432=735 pts vs MAGPIE-Matched 465+361=826 pts | Net: -91 pts | MAGPIE-Matched WON MATCH
+Pair 4888/5000 [Seed 351497]: Hybrid-PIMC 450+474=924 pts vs MAGPIE-Matched 441+480=921 pts | Net: +3 pts | Hybrid-PIMC WON MATCH
+Pair 4887/5000 [Seed 351466]: Hybrid-PIMC 453+423=876 pts vs MAGPIE-Matched 408+490=898 pts | Net: -22 pts | MAGPIE-Matched WON MATCH
+Pair 4894/5000 [Seed 351683]: Hybrid-PIMC 496+573=1069 pts vs MAGPIE-Matched 463+457=920 pts | Net: +149 pts | Hybrid-PIMC WON MATCH
+Pair 4881/5000 [Seed 351280]: Hybrid-PIMC 416+407=823 pts vs MAGPIE-Matched 442+345=787 pts | Net: +36 pts | Hybrid-PIMC WON MATCH
+Pair 4896/5000 [Seed 351745]: Hybrid-PIMC 490+384=874 pts vs MAGPIE-Matched 388+383=771 pts | Net: +103 pts | Hybrid-PIMC WON MATCH
+Pair 4895/5000 [Seed 351714]: Hybrid-PIMC 364+418=782 pts vs MAGPIE-Matched 457+469=926 pts | Net: -144 pts | MAGPIE-Matched WON MATCH
+Pair 4893/5000 [Seed 351652]: Hybrid-PIMC 394+355=749 pts vs MAGPIE-Matched 411+438=849 pts | Net: -100 pts | MAGPIE-Matched WON MATCH
+Pair 4715/5000 [Seed 346134]: Hybrid-PIMC 393+470=863 pts vs MAGPIE-Matched 390+408=798 pts | Net: +65 pts | Hybrid-PIMC WON MATCH
+Pair 4901/5000 [Seed 351900]: Hybrid-PIMC 496+372=868 pts vs MAGPIE-Matched 359+520=879 pts | Net: -11 pts | MAGPIE-Matched WON MATCH
+Pair 4891/5000 [Seed 351590]: Hybrid-PIMC 342+493=835 pts vs MAGPIE-Matched 429+297=726 pts | Net: +109 pts | Hybrid-PIMC WON MATCH
+Pair 4897/5000 [Seed 351776]: Hybrid-PIMC 367+351=718 pts vs MAGPIE-Matched 329+437=766 pts | Net: -48 pts | MAGPIE-Matched WON MATCH
+Pair 4884/5000 [Seed 351373]: Hybrid-PIMC 392+447=839 pts vs MAGPIE-Matched 424+340=764 pts | Net: +75 pts | Hybrid-PIMC WON MATCH
+Pair 4902/5000 [Seed 351931]: Hybrid-PIMC 331+295=626 pts vs MAGPIE-Matched 448+493=941 pts | Net: -315 pts | MAGPIE-Matched WON MATCH
+Pair 4812/5000 [Seed 349141]: Hybrid-PIMC 382+384=766 pts vs MAGPIE-Matched 413+509=922 pts | Net: -156 pts | MAGPIE-Matched WON MATCH
+Pair 4905/5000 [Seed 352024]: Hybrid-PIMC 404+459=863 pts vs MAGPIE-Matched 426+403=829 pts | Net: +34 pts | Hybrid-PIMC WON MATCH
+Pair 4900/5000 [Seed 351869]: Hybrid-PIMC 440+350=790 pts vs MAGPIE-Matched 411+560=971 pts | Net: -181 pts | MAGPIE-Matched WON MATCH
+Pair 4899/5000 [Seed 351838]: Hybrid-PIMC 454+412=866 pts vs MAGPIE-Matched 412+496=908 pts | Net: -42 pts | MAGPIE-Matched WON MATCH
+Pair 4898/5000 [Seed 351807]: Hybrid-PIMC 369+322=691 pts vs MAGPIE-Matched 337+388=725 pts | Net: -34 pts | MAGPIE-Matched WON MATCH
+Pair 4911/5000 [Seed 352210]: Hybrid-PIMC 429+417=846 pts vs MAGPIE-Matched 446+431=877 pts | Net: -31 pts | MAGPIE-Matched WON MATCH
+Pair 4907/5000 [Seed 352086]: Hybrid-PIMC 523+381=904 pts vs MAGPIE-Matched 309+440=749 pts | Net: +155 pts | Hybrid-PIMC WON MATCH
+Pair 4906/5000 [Seed 352055]: Hybrid-PIMC 368+405=773 pts vs MAGPIE-Matched 375+433=808 pts | Net: -35 pts | MAGPIE-Matched WON MATCH
+Pair 4910/5000 [Seed 352179]: Hybrid-PIMC 430+338=768 pts vs MAGPIE-Matched 358+412=770 pts | Net: -2 pts | MAGPIE-Matched WON MATCH
+Pair 4904/5000 [Seed 351993]: Hybrid-PIMC 465+294=759 pts vs MAGPIE-Matched 390+459=849 pts | Net: -90 pts | MAGPIE-Matched WON MATCH
+Pair 4908/5000 [Seed 352117]: Hybrid-PIMC 403+466=869 pts vs MAGPIE-Matched 384+382=766 pts | Net: +103 pts | Hybrid-PIMC WON MATCH
+Pair 4917/5000 [Seed 352396]: Hybrid-PIMC 453+397=850 pts vs MAGPIE-Matched 364+460=824 pts | Net: +26 pts | Hybrid-PIMC WON MATCH
+Pair 4915/5000 [Seed 352334]: Hybrid-PIMC 566+418=984 pts vs MAGPIE-Matched 277+499=776 pts | Net: +208 pts | Hybrid-PIMC WON MATCH
+Pair 4909/5000 [Seed 352148]: Hybrid-PIMC 357+475=832 pts vs MAGPIE-Matched 546+344=890 pts | Net: -58 pts | MAGPIE-Matched WON MATCH
+Pair 4913/5000 [Seed 352272]: Hybrid-PIMC 461+455=916 pts vs MAGPIE-Matched 450+409=859 pts | Net: +57 pts | Hybrid-PIMC WON MATCH
+Pair 4903/5000 [Seed 351962]: Hybrid-PIMC 386+458=844 pts vs MAGPIE-Matched 427+451=878 pts | Net: -34 pts | MAGPIE-Matched WON MATCH
+Pair 4919/5000 [Seed 352458]: Hybrid-PIMC 326+445=771 pts vs MAGPIE-Matched 428+381=809 pts | Net: -38 pts | MAGPIE-Matched WON MATCH
+Pair 4920/5000 [Seed 352489]: Hybrid-PIMC 428+487=915 pts vs MAGPIE-Matched 388+324=712 pts | Net: +203 pts | Hybrid-PIMC WON MATCH
+Pair 4914/5000 [Seed 352303]: Hybrid-PIMC 459+328=787 pts vs MAGPIE-Matched 299+411=710 pts | Net: +77 pts | Hybrid-PIMC WON MATCH
+Pair 4916/5000 [Seed 352365]: Hybrid-PIMC 429+388=817 pts vs MAGPIE-Matched 401+473=874 pts | Net: -57 pts | MAGPIE-Matched WON MATCH
+Pair 4924/5000 [Seed 352613]: Hybrid-PIMC 335+370=705 pts vs MAGPIE-Matched 398+354=752 pts | Net: -47 pts | MAGPIE-Matched WON MATCH
+Pair 4912/5000 [Seed 352241]: Hybrid-PIMC 510+325=835 pts vs MAGPIE-Matched 363+373=736 pts | Net: +99 pts | Hybrid-PIMC WON MATCH
+Pair 4930/5000 [Seed 352799]: Hybrid-PIMC 453+424=877 pts vs MAGPIE-Matched 374+514=888 pts | Net: -11 pts | MAGPIE-Matched WON MATCH
+Pair 4931/5000 [Seed 352830]: Hybrid-PIMC 419+396=815 pts vs MAGPIE-Matched 446+367=813 pts | Net: +2 pts | Hybrid-PIMC WON MATCH
+Pair 4925/5000 [Seed 352644]: Hybrid-PIMC 364+443=807 pts vs MAGPIE-Matched 488+452=940 pts | Net: -133 pts | MAGPIE-Matched WON MATCH
+Pair 4923/5000 [Seed 352582]: Hybrid-PIMC 362+547=909 pts vs MAGPIE-Matched 487+432=919 pts | Net: -10 pts | MAGPIE-Matched WON MATCH
+Pair 4921/5000 [Seed 352520]: Hybrid-PIMC 372+343=715 pts vs MAGPIE-Matched 340+413=753 pts | Net: -38 pts | MAGPIE-Matched WON MATCH
+Pair 4922/5000 [Seed 352551]: Hybrid-PIMC 353+436=789 pts vs MAGPIE-Matched 424+403=827 pts | Net: -38 pts | MAGPIE-Matched WON MATCH
+Pair 4929/5000 [Seed 352768]: Hybrid-PIMC 486+397=883 pts vs MAGPIE-Matched 404+473=877 pts | Net: +6 pts | Hybrid-PIMC WON MATCH
+Pair 4937/5000 [Seed 353016]: Hybrid-PIMC 435+394=829 pts vs MAGPIE-Matched 346+479=825 pts | Net: +4 pts | Hybrid-PIMC WON MATCH
+Pair 4926/5000 [Seed 352675]: Hybrid-PIMC 458+418=876 pts vs MAGPIE-Matched 447+354=801 pts | Net: +75 pts | Hybrid-PIMC WON MATCH
+Pair 4928/5000 [Seed 352737]: Hybrid-PIMC 377+399=776 pts vs MAGPIE-Matched 311+420=731 pts | Net: +45 pts | Hybrid-PIMC WON MATCH
+Pair 4934/5000 [Seed 352923]: Hybrid-PIMC 516+456=972 pts vs MAGPIE-Matched 389+487=876 pts | Net: +96 pts | Hybrid-PIMC WON MATCH
+Pair 4932/5000 [Seed 352861]: Hybrid-PIMC 446+420=866 pts vs MAGPIE-Matched 429+546=975 pts | Net: -109 pts | MAGPIE-Matched WON MATCH
+Pair 4940/5000 [Seed 353109]: Hybrid-PIMC 526+481=1007 pts vs MAGPIE-Matched 398+417=815 pts | Net: +192 pts | Hybrid-PIMC WON MATCH
+Pair 4935/5000 [Seed 352954]: Hybrid-PIMC 420+439=859 pts vs MAGPIE-Matched 376+369=745 pts | Net: +114 pts | Hybrid-PIMC WON MATCH
+Pair 4942/5000 [Seed 353171]: Hybrid-PIMC 435+370=805 pts vs MAGPIE-Matched 356+420=776 pts | Net: +29 pts | Hybrid-PIMC WON MATCH
+Pair 4936/5000 [Seed 352985]: Hybrid-PIMC 340+441=781 pts vs MAGPIE-Matched 492+332=824 pts | Net: -43 pts | MAGPIE-Matched WON MATCH
+Pair 4944/5000 [Seed 353233]: Hybrid-PIMC 443+346=789 pts vs MAGPIE-Matched 458+461=919 pts | Net: -130 pts | MAGPIE-Matched WON MATCH
+Pair 4939/5000 [Seed 353078]: Hybrid-PIMC 393+391=784 pts vs MAGPIE-Matched 343+471=814 pts | Net: -30 pts | MAGPIE-Matched WON MATCH
+Pair 4918/5000 [Seed 352427]: Hybrid-PIMC 370+425=795 pts vs MAGPIE-Matched 477+303=780 pts | Net: +15 pts | Hybrid-PIMC WON MATCH
+Pair 4947/5000 [Seed 353326]: Hybrid-PIMC 433+425=858 pts vs MAGPIE-Matched 492+453=945 pts | Net: -87 pts | MAGPIE-Matched WON MATCH
+Pair 4948/5000 [Seed 353357]: Hybrid-PIMC 383+467=850 pts vs MAGPIE-Matched 456+482=938 pts | Net: -88 pts | MAGPIE-Matched WON MATCH
+Pair 4952/5000 [Seed 353481]: Hybrid-PIMC 527+394=921 pts vs MAGPIE-Matched 375+416=791 pts | Net: +130 pts | Hybrid-PIMC WON MATCH
+Pair 4946/5000 [Seed 353295]: Hybrid-PIMC 402+458=860 pts vs MAGPIE-Matched 365+343=708 pts | Net: +152 pts | Hybrid-PIMC WON MATCH
+Pair 4949/5000 [Seed 353388]: Hybrid-PIMC 414+322=736 pts vs MAGPIE-Matched 415+459=874 pts | Net: -138 pts | MAGPIE-Matched WON MATCH
+Pair 4945/5000 [Seed 353264]: Hybrid-PIMC 408+466=874 pts vs MAGPIE-Matched 496+412=908 pts | Net: -34 pts | MAGPIE-Matched WON MATCH
+Pair 4950/5000 [Seed 353419]: Hybrid-PIMC 425+415=840 pts vs MAGPIE-Matched 391+418=809 pts | Net: +31 pts | Hybrid-PIMC WON MATCH
+Pair 4941/5000 [Seed 353140]: Hybrid-PIMC 358+425=783 pts vs MAGPIE-Matched 428+396=824 pts | Net: -41 pts | MAGPIE-Matched WON MATCH
+Pair 4951/5000 [Seed 353450]: Hybrid-PIMC 326+441=767 pts vs MAGPIE-Matched 428+360=788 pts | Net: -21 pts | MAGPIE-Matched WON MATCH
+Pair 4954/5000 [Seed 353543]: Hybrid-PIMC 404+355=759 pts vs MAGPIE-Matched 286+480=766 pts | Net: -7 pts | MAGPIE-Matched WON MATCH
+Pair 4943/5000 [Seed 353202]: Hybrid-PIMC 413+399=812 pts vs MAGPIE-Matched 372+375=747 pts | Net: +65 pts | Hybrid-PIMC WON MATCH
+Pair 4938/5000 [Seed 353047]: Hybrid-PIMC 513+383=896 pts vs MAGPIE-Matched 447+385=832 pts | Net: +64 pts | Hybrid-PIMC WON MATCH
+Pair 4955/5000 [Seed 353574]: Hybrid-PIMC 405+485=890 pts vs MAGPIE-Matched 364+317=681 pts | Net: +209 pts | Hybrid-PIMC WON MATCH
+Pair 4957/5000 [Seed 353636]: Hybrid-PIMC 409+437=846 pts vs MAGPIE-Matched 435+364=799 pts | Net: +47 pts | Hybrid-PIMC WON MATCH
+Pair 4961/5000 [Seed 353760]: Hybrid-PIMC 393+400=793 pts vs MAGPIE-Matched 428+360=788 pts | Net: +5 pts | Hybrid-PIMC WON MATCH
+Pair 4963/5000 [Seed 353822]: Hybrid-PIMC 500+422=922 pts vs MAGPIE-Matched 328+399=727 pts | Net: +195 pts | Hybrid-PIMC WON MATCH
+Pair 4958/5000 [Seed 353667]: Hybrid-PIMC 417+449=866 pts vs MAGPIE-Matched 491+427=918 pts | Net: -52 pts | MAGPIE-Matched WON MATCH
+Pair 4953/5000 [Seed 353512]: Hybrid-PIMC 369+432=801 pts vs MAGPIE-Matched 381+306=687 pts | Net: +114 pts | Hybrid-PIMC WON MATCH
+Pair 4960/5000 [Seed 353729]: Hybrid-PIMC 540+390=930 pts vs MAGPIE-Matched 300+474=774 pts | Net: +156 pts | Hybrid-PIMC WON MATCH
+Pair 4964/5000 [Seed 353853]: Hybrid-PIMC 352+410=762 pts vs MAGPIE-Matched 415+423=838 pts | Net: -76 pts | MAGPIE-Matched WON MATCH
+Pair 4962/5000 [Seed 353791]: Hybrid-PIMC 429+339=768 pts vs MAGPIE-Matched 366+415=781 pts | Net: -13 pts | MAGPIE-Matched WON MATCH
+Pair 4959/5000 [Seed 353698]: Hybrid-PIMC 341+400=741 pts vs MAGPIE-Matched 448+406=854 pts | Net: -113 pts | MAGPIE-Matched WON MATCH
+Pair 4971/5000 [Seed 354070]: Hybrid-PIMC 432+383=815 pts vs MAGPIE-Matched 436+439=875 pts | Net: -60 pts | MAGPIE-Matched WON MATCH
+Pair 4968/5000 [Seed 353977]: Hybrid-PIMC 420+458=878 pts vs MAGPIE-Matched 467+449=916 pts | Net: -38 pts | MAGPIE-Matched WON MATCH
+Pair 4965/5000 [Seed 353884]: Hybrid-PIMC 455+326=781 pts vs MAGPIE-Matched 435+511=946 pts | Net: -165 pts | MAGPIE-Matched WON MATCH
+Pair 4966/5000 [Seed 353915]: Hybrid-PIMC 487+352=839 pts vs MAGPIE-Matched 415+465=880 pts | Net: -41 pts | MAGPIE-Matched WON MATCH
+Pair 4967/5000 [Seed 353946]: Hybrid-PIMC 477+407=884 pts vs MAGPIE-Matched 382+482=864 pts | Net: +20 pts | Hybrid-PIMC WON MATCH
+Pair 4972/5000 [Seed 354101]: Hybrid-PIMC 403+316=719 pts vs MAGPIE-Matched 432+406=838 pts | Net: -119 pts | MAGPIE-Matched WON MATCH
+Pair 4970/5000 [Seed 354039]: Hybrid-PIMC 418+381=799 pts vs MAGPIE-Matched 462+430=892 pts | Net: -93 pts | MAGPIE-Matched WON MATCH
+Pair 4979/5000 [Seed 354318]: Hybrid-PIMC 359+428=787 pts vs MAGPIE-Matched 468+434=902 pts | Net: -115 pts | MAGPIE-Matched WON MATCH
+Pair 4975/5000 [Seed 354194]: Hybrid-PIMC 494+430=924 pts vs MAGPIE-Matched 413+465=878 pts | Net: +46 pts | Hybrid-PIMC WON MATCH
+Pair 4973/5000 [Seed 354132]: Hybrid-PIMC 521+381=902 pts vs MAGPIE-Matched 377+457=834 pts | Net: +68 pts | Hybrid-PIMC WON MATCH
+Pair 4977/5000 [Seed 354256]: Hybrid-PIMC 483+329=812 pts vs MAGPIE-Matched 418+567=985 pts | Net: -173 pts | MAGPIE-Matched WON MATCH
+Pair 4976/5000 [Seed 354225]: Hybrid-PIMC 522+370=892 pts vs MAGPIE-Matched 389+444=833 pts | Net: +59 pts | Hybrid-PIMC WON MATCH
+Pair 4956/5000 [Seed 353605]: Hybrid-PIMC 414+515=929 pts vs MAGPIE-Matched 319+447=766 pts | Net: +163 pts | Hybrid-PIMC WON MATCH
+Pair 4982/5000 [Seed 354411]: Hybrid-PIMC 388+355=743 pts vs MAGPIE-Matched 455+545=1000 pts | Net: -257 pts | MAGPIE-Matched WON MATCH
+Pair 4978/5000 [Seed 354287]: Hybrid-PIMC 493+368=861 pts vs MAGPIE-Matched 415+411=826 pts | Net: +35 pts | Hybrid-PIMC WON MATCH
+Pair 4984/5000 [Seed 354473]: Hybrid-PIMC 361+432=793 pts vs MAGPIE-Matched 433+356=789 pts | Net: +4 pts | Hybrid-PIMC WON MATCH
+Pair 4981/5000 [Seed 354380]: Hybrid-PIMC 418+397=815 pts vs MAGPIE-Matched 422+495=917 pts | Net: -102 pts | MAGPIE-Matched WON MATCH
+Pair 4980/5000 [Seed 354349]: Hybrid-PIMC 433+448=881 pts vs MAGPIE-Matched 312+314=626 pts | Net: +255 pts | Hybrid-PIMC WON MATCH
+Pair 4974/5000 [Seed 354163]: Hybrid-PIMC 390+356=746 pts vs MAGPIE-Matched 402+448=850 pts | Net: -104 pts | MAGPIE-Matched WON MATCH
+Pair 4969/5000 [Seed 354008]: Hybrid-PIMC 381+317=698 pts vs MAGPIE-Matched 339+430=769 pts | Net: -71 pts | MAGPIE-Matched WON MATCH
+Pair 4991/5000 [Seed 354690]: Hybrid-PIMC 488+353=841 pts vs MAGPIE-Matched 353+488=841 pts | Net: +0 pts | MATCH TIED
+Pair 4986/5000 [Seed 354535]: Hybrid-PIMC 448+345=793 pts vs MAGPIE-Matched 347+462=809 pts | Net: -16 pts | MAGPIE-Matched WON MATCH
+Pair 4933/5000 [Seed 352892]: Hybrid-PIMC 344+385=729 pts vs MAGPIE-Matched 392+405=797 pts | Net: -68 pts | MAGPIE-Matched WON MATCH
+Pair 4993/5000 [Seed 354752]: Hybrid-PIMC 442+408=850 pts vs MAGPIE-Matched 378+338=716 pts | Net: +134 pts | Hybrid-PIMC WON MATCH
+Pair 4985/5000 [Seed 354504]: Hybrid-PIMC 382+455=837 pts vs MAGPIE-Matched 455+407=862 pts | Net: -25 pts | MAGPIE-Matched WON MATCH
+Pair 4987/5000 [Seed 354566]: Hybrid-PIMC 422+368=790 pts vs MAGPIE-Matched 483+322=805 pts | Net: -15 pts | MAGPIE-Matched WON MATCH
+Pair 4989/5000 [Seed 354628]: Hybrid-PIMC 432+392=824 pts vs MAGPIE-Matched 424+341=765 pts | Net: +59 pts | Hybrid-PIMC WON MATCH
+Pair 4996/5000 [Seed 354845]: Hybrid-PIMC 480+438=918 pts vs MAGPIE-Matched 409+418=827 pts | Net: +91 pts | Hybrid-PIMC WON MATCH
+Pair 4992/5000 [Seed 354721]: Hybrid-PIMC 368+411=779 pts vs MAGPIE-Matched 369+367=736 pts | Net: +43 pts | Hybrid-PIMC WON MATCH
+Pair 4983/5000 [Seed 354442]: Hybrid-PIMC 506+451=957 pts vs MAGPIE-Matched 377+394=771 pts | Net: +186 pts | Hybrid-PIMC WON MATCH
+Pair 4990/5000 [Seed 354659]: Hybrid-PIMC 433+285=718 pts vs MAGPIE-Matched 412+439=851 pts | Net: -133 pts | MAGPIE-Matched WON MATCH
+Pair 4988/5000 [Seed 354597]: Hybrid-PIMC 427+405=832 pts vs MAGPIE-Matched 375+444=819 pts | Net: +13 pts | Hybrid-PIMC WON MATCH
+Pair 4995/5000 [Seed 354814]: Hybrid-PIMC 441+425=866 pts vs MAGPIE-Matched 333+491=824 pts | Net: +42 pts | Hybrid-PIMC WON MATCH
+Pair 4994/5000 [Seed 354783]: Hybrid-PIMC 346+403=749 pts vs MAGPIE-Matched 388+418=806 pts | Net: -57 pts | MAGPIE-Matched WON MATCH
+Pair 4999/5000 [Seed 354938]: Hybrid-PIMC 367+354=721 pts vs MAGPIE-Matched 380+424=804 pts | Net: -83 pts | MAGPIE-Matched WON MATCH
+Pair 5000/5000 [Seed 354969]: Hybrid-PIMC 326+422=748 pts vs MAGPIE-Matched 468+328=796 pts | Net: -48 pts | MAGPIE-Matched WON MATCH
+Pair 4998/5000 [Seed 354907]: Hybrid-PIMC 448+459=907 pts vs MAGPIE-Matched 362+405=767 pts | Net: +140 pts | Hybrid-PIMC WON MATCH
+Pair 4997/5000 [Seed 354876]: Hybrid-PIMC 356+438=794 pts vs MAGPIE-Matched 397+351=748 pts | Net: +46 pts | Hybrid-PIMC WON MATCH
+Pair 4927/5000 [Seed 352706]: Hybrid-PIMC 539+384=923 pts vs MAGPIE-Matched 316+468=784 pts | Net: +139 pts | Hybrid-PIMC WON MATCH
+
+===========================================================================
+ PARALLEL DUPLICATE TOURNAMENT RESULTS SUMMARY (ZERO TILE LUCK)
+===========================================================================
+Matchup: Alphable V4 Hybrid PIMC (Native Simulation + Neural Re-Ranking) vs Compute-Matched Base MAGPIE (PAT + 35-Iter PIMC + Exact Endgame)
+Total Games Played: 10000 (5000 duplicate pairs) across 24 workers in 4042.3s (0.40s/game)
+Match Pair Record : 2531W - 2412L - 57D (51.2% Match Win Rate for Hybrid-PIMC)
+Hybrid-PIMC Mean Score: 413.3 pts (Bingos/Game: 1.74)
+MAGPIE-Matched Mean Score: 411.7 pts (Bingos/Game: 1.75)
+Net Score Spread  : +1.6 pts per game in favor of Hybrid-PIMC
+Phase Net Spreads : Opening -0.0 | Midgame +1.5 | Pre-End +0.9 | End -0.7 pts/game
+---------------------------------------------------------------------------
+ STATISTICAL SIGNIFICANCE (ZERO TILE LUCK TEST)
+---------------------------------------------------------------------------
+Match Win Rate (95% CI) : 51.2% ± 1.4% [49.8% — 52.6%]
+Net Spread (95% CI)     : +1.6 ± 1.4 pts/game [+0.3 — +3.0 pts]
+Paired t-Test (H0: Δ=0) : t = 2.32, p-value = 0.0204 (Statistically Significant (p < 0.05, Confirmed Edge))
+===========================================================================
+
+---------------------------------------------------------------------------
+ PERSISTED TELEMETRY & LEDGER RECORD
+---------------------------------------------------------------------------
+ ✓ Run ID        : run_20261208_170108
+ ✓ Telemetry File: data/tournaments/run_20261208_170108_Hybrid-PIMC_vs_MAGPIE-Matched_10000g_dup_heldout-matched.json
+ ✓ History Ledger: data/tournaments/tournament_history.jsonl
+ Tip: View past runs with 'python cli.py history'
+      Compare runs with   'python cli.py history --compare <run1> <run2>'
+===========================================================================
+
+===========================================================================
+   TOURNAMENT COMPLETED SUCCESSFULLY
+   Finished Timestamp: Tue Dec  8 17:01:10 CST 2026
+   Output Logs Saved : Mill-2806489.out
+===========================================================================

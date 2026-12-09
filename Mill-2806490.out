@@ -1,0 +1,245 @@
+===========================================================================
+   MISSOURI S&T 'THE MILL' - ALPHABLE V4 BATCH TOURNAMENT
+===========================================================================
+SLURM Job ID        : 2806490
+SLURM Job Name      : alphable-ablation-neural
+Execution Node      : compute-12-46.mill
+Assigned Cores      : 24
+Working Directory   : /home/ltkhg4/Code/git/Alphable
+Start Timestamp     : Tue Dec  8 15:53:37 CST 2026
+===========================================================================
+
+[Step 1/5] Checking Environment Modules...
+Loading module python/3.11.7...
+Loading module gcc/12.2.0...
+Using C compiler: /share/apps/common/gcc/12.2.0/bin/gcc (gcc (GCC) 12.2.0)
+Using base Python: /share/apps/common/python/3.11.7/bin/python3 (Python 3.11.7)
+
+[Step 2/5] Bootstrapping Virtual Environment...
+Found existing virtual environment at venv.
+
+[Step 3/5] Verifying Native C Engine & Applying Cluster Patches...
+[Patcher] Restored pristine upstream state for peg_defs.h and peg_pool.* from git.
+[Patcher] MAGPIE compatibility check complete.
+Verified native C engine library exists: vendor/magpie/bin/libmagpie.so
+
+[Step 4/5] Verifying Checkpoints & Data Directories...
+
+[Step 5/5] Launching Parallel Tournament Execution...
+Tournament Matchup : hybrid-pimc vs hybrid-pimc
+Total Games        : 10000 (Duplicate Mode: 5000 symmetric pairs)
+Parallel Workers   : 24
+Lexicon            : CSW24
+Start Seed         : 250000
+P2 Overrides       : {"value_weight": 0.0}
+Memory / Worker    : MAGPIE_MAX_MEMORY_MB=512
+Threads / Worker   : MAGPIE_THREADS=1, OMP_NUM_THREADS=1
+Fault Recovery     : --resume ENABLED (Incremental Checkpoints in data/tournaments/checkpoints/)
+===========================================================================
+   ALPHABLE V4 PARALLEL TOURNAMENT: hybrid-pimc vs hybrid-pimc
+   Total Games: 10000 (5000 duplicate pairs) | Workers: 24
+   Checkpoint Journal: /home/ltkhg4/Code/git/Alphable/data/tournaments/checkpoints/hybrid-pimc_vs_hybrid-pimc_ablation-neural.checkpoint.jsonl (Resume: ON)
+===========================================================================
+[Checkpoint] Resumed 4833/5000 pairs from /home/ltkhg4/Code/git/Alphable/data/tournaments/checkpoints/hybrid-pimc_vs_hybrid-pimc_ablation-neural.checkpoint.jsonl
+Running 167 remaining pairs across 24 parallel worker processes...
+Pair 4856/5000 [Seed 400505]: Hybrid-PIMC 475+441=916 pts vs Hybrid-PIMC 399+520=919 pts | Net: -3 pts | Hybrid-PIMC WON MATCH
+Pair 4853/5000 [Seed 400412]: Hybrid-PIMC 433+441=874 pts vs Hybrid-PIMC 400+322=722 pts | Net: +152 pts | Hybrid-PIMC WON MATCH
+Pair 4842/5000 [Seed 400071]: Hybrid-PIMC 353+322=675 pts vs Hybrid-PIMC 326+489=815 pts | Net: -140 pts | Hybrid-PIMC WON MATCH
+Pair 4844/5000 [Seed 400133]: Hybrid-PIMC 367+457=824 pts vs Hybrid-PIMC 403+443=846 pts | Net: -22 pts | Hybrid-PIMC WON MATCH
+Pair 4839/5000 [Seed 399978]: Hybrid-PIMC 413+502=915 pts vs Hybrid-PIMC 385+482=867 pts | Net: +48 pts | Hybrid-PIMC WON MATCH
+Pair 4847/5000 [Seed 400226]: Hybrid-PIMC 451+364=815 pts vs Hybrid-PIMC 423+463=886 pts | Net: -71 pts | Hybrid-PIMC WON MATCH
+Pair 4843/5000 [Seed 400102]: Hybrid-PIMC 408+447=855 pts vs Hybrid-PIMC 399+360=759 pts | Net: +96 pts | Hybrid-PIMC WON MATCH
+Pair 4849/5000 [Seed 400288]: Hybrid-PIMC 352+523=875 pts vs Hybrid-PIMC 520+289=809 pts | Net: +66 pts | Hybrid-PIMC WON MATCH
+Pair 4840/5000 [Seed 400009]: Hybrid-PIMC 423+307=730 pts vs Hybrid-PIMC 354+423=777 pts | Net: -47 pts | Hybrid-PIMC WON MATCH
+Pair 4846/5000 [Seed 400195]: Hybrid-PIMC 321+478=799 pts vs Hybrid-PIMC 483+369=852 pts | Net: -53 pts | Hybrid-PIMC WON MATCH
+Pair 4848/5000 [Seed 400257]: Hybrid-PIMC 475+427=902 pts vs Hybrid-PIMC 352+379=731 pts | Net: +171 pts | Hybrid-PIMC WON MATCH
+Pair 4116/5000 [Seed 377565]: Hybrid-PIMC 387+397=784 pts vs Hybrid-PIMC 392+434=826 pts | Net: -42 pts | Hybrid-PIMC WON MATCH
+Pair 4857/5000 [Seed 400536]: Hybrid-PIMC 326+362=688 pts vs Hybrid-PIMC 383+427=810 pts | Net: -122 pts | Hybrid-PIMC WON MATCH
+Pair 2700/5000 [Seed 333669]: Hybrid-PIMC 423+463=886 pts vs Hybrid-PIMC 448+381=829 pts | Net: +57 pts | Hybrid-PIMC WON MATCH
+Pair 4851/5000 [Seed 400350]: Hybrid-PIMC 551+453=1004 pts vs Hybrid-PIMC 450+409=859 pts | Net: +145 pts | Hybrid-PIMC WON MATCH
+Pair 4791/5000 [Seed 398490]: Hybrid-PIMC 404+383=787 pts vs Hybrid-PIMC 452+388=840 pts | Net: -53 pts | Hybrid-PIMC WON MATCH
+Pair 4852/5000 [Seed 400381]: Hybrid-PIMC 415+310=725 pts vs Hybrid-PIMC 429+440=869 pts | Net: -144 pts | Hybrid-PIMC WON MATCH
+Pair 4803/5000 [Seed 398862]: Hybrid-PIMC 368+345=713 pts vs Hybrid-PIMC 416+445=861 pts | Net: -148 pts | Hybrid-PIMC WON MATCH
+Pair 4855/5000 [Seed 400474]: Hybrid-PIMC 464+398=862 pts vs Hybrid-PIMC 426+466=892 pts | Net: -30 pts | Hybrid-PIMC WON MATCH
+Pair 4845/5000 [Seed 400164]: Hybrid-PIMC 504+469=973 pts vs Hybrid-PIMC 369+370=739 pts | Net: +234 pts | Hybrid-PIMC WON MATCH
+Pair 4854/5000 [Seed 400443]: Hybrid-PIMC 477+389=866 pts vs Hybrid-PIMC 391+325=716 pts | Net: +150 pts | Hybrid-PIMC WON MATCH
+Pair 4841/5000 [Seed 400040]: Hybrid-PIMC 433+405=838 pts vs Hybrid-PIMC 370+427=797 pts | Net: +41 pts | Hybrid-PIMC WON MATCH
+Pair 4850/5000 [Seed 400319]: Hybrid-PIMC 422+399=821 pts vs Hybrid-PIMC 391+479=870 pts | Net: -49 pts | Hybrid-PIMC WON MATCH
+Pair 4858/5000 [Seed 400567]: Hybrid-PIMC 534+523=1057 pts vs Hybrid-PIMC 398+368=766 pts | Net: +291 pts | Hybrid-PIMC WON MATCH
+Pair 4859/5000 [Seed 400598]: Hybrid-PIMC 396+485=881 pts vs Hybrid-PIMC 388+376=764 pts | Net: +117 pts | Hybrid-PIMC WON MATCH
+Pair 4862/5000 [Seed 400691]: Hybrid-PIMC 631+375=1006 pts vs Hybrid-PIMC 364+431=795 pts | Net: +211 pts | Hybrid-PIMC WON MATCH
+Pair 4864/5000 [Seed 400753]: Hybrid-PIMC 412+386=798 pts vs Hybrid-PIMC 334+467=801 pts | Net: -3 pts | Hybrid-PIMC WON MATCH
+Pair 4873/5000 [Seed 401032]: Hybrid-PIMC 512+371=883 pts vs Hybrid-PIMC 383+483=866 pts | Net: +17 pts | Hybrid-PIMC WON MATCH
+Pair 4863/5000 [Seed 400722]: Hybrid-PIMC 403+445=848 pts vs Hybrid-PIMC 436+405=841 pts | Net: +7 pts | Hybrid-PIMC WON MATCH
+Pair 4868/5000 [Seed 400877]: Hybrid-PIMC 423+283=706 pts vs Hybrid-PIMC 387+471=858 pts | Net: -152 pts | Hybrid-PIMC WON MATCH
+Pair 4866/5000 [Seed 400815]: Hybrid-PIMC 380+352=732 pts vs Hybrid-PIMC 374+411=785 pts | Net: -53 pts | Hybrid-PIMC WON MATCH
+Pair 4865/5000 [Seed 400784]: Hybrid-PIMC 408+350=758 pts vs Hybrid-PIMC 316+479=795 pts | Net: -37 pts | Hybrid-PIMC WON MATCH
+Pair 4861/5000 [Seed 400660]: Hybrid-PIMC 401+421=822 pts vs Hybrid-PIMC 430+376=806 pts | Net: +16 pts | Hybrid-PIMC WON MATCH
+Pair 4867/5000 [Seed 400846]: Hybrid-PIMC 483+350=833 pts vs Hybrid-PIMC 383+484=867 pts | Net: -34 pts | Hybrid-PIMC WON MATCH
+Pair 4876/5000 [Seed 401125]: Hybrid-PIMC 487+382=869 pts vs Hybrid-PIMC 419+458=877 pts | Net: -8 pts | Hybrid-PIMC WON MATCH
+Pair 4877/5000 [Seed 401156]: Hybrid-PIMC 417+310=727 pts vs Hybrid-PIMC 398+557=955 pts | Net: -228 pts | Hybrid-PIMC WON MATCH
+Pair 4871/5000 [Seed 400970]: Hybrid-PIMC 418+379=797 pts vs Hybrid-PIMC 294+397=691 pts | Net: +106 pts | Hybrid-PIMC WON MATCH
+Pair 4879/5000 [Seed 401218]: Hybrid-PIMC 464+415=879 pts vs Hybrid-PIMC 368+304=672 pts | Net: +207 pts | Hybrid-PIMC WON MATCH
+Pair 4869/5000 [Seed 400908]: Hybrid-PIMC 422+488=910 pts vs Hybrid-PIMC 488+422=910 pts | Net: +0 pts | MATCH TIED
+Pair 4875/5000 [Seed 401094]: Hybrid-PIMC 305+432=737 pts vs Hybrid-PIMC 503+397=900 pts | Net: -163 pts | Hybrid-PIMC WON MATCH
+Pair 4874/5000 [Seed 401063]: Hybrid-PIMC 370+426=796 pts vs Hybrid-PIMC 429+374=803 pts | Net: -7 pts | Hybrid-PIMC WON MATCH
+Pair 4872/5000 [Seed 401001]: Hybrid-PIMC 455+322=777 pts vs Hybrid-PIMC 376+436=812 pts | Net: -35 pts | Hybrid-PIMC WON MATCH
+Pair 4880/5000 [Seed 401249]: Hybrid-PIMC 412+439=851 pts vs Hybrid-PIMC 444+392=836 pts | Net: +15 pts | Hybrid-PIMC WON MATCH
+Pair 4878/5000 [Seed 401187]: Hybrid-PIMC 362+353=715 pts vs Hybrid-PIMC 416+487=903 pts | Net: -188 pts | Hybrid-PIMC WON MATCH
+Pair 4870/5000 [Seed 400939]: Hybrid-PIMC 395+483=878 pts vs Hybrid-PIMC 474+370=844 pts | Net: +34 pts | Hybrid-PIMC WON MATCH
+Pair 4881/5000 [Seed 401280]: Hybrid-PIMC 453+444=897 pts vs Hybrid-PIMC 422+486=908 pts | Net: -11 pts | Hybrid-PIMC WON MATCH
+Pair 4884/5000 [Seed 401373]: Hybrid-PIMC 491+427=918 pts vs Hybrid-PIMC 415+353=768 pts | Net: +150 pts | Hybrid-PIMC WON MATCH
+Pair 4889/5000 [Seed 401528]: Hybrid-PIMC 443+427=870 pts vs Hybrid-PIMC 451+421=872 pts | Net: -2 pts | Hybrid-PIMC WON MATCH
+Pair 4883/5000 [Seed 401342]: Hybrid-PIMC 342+453=795 pts vs Hybrid-PIMC 433+360=793 pts | Net: +2 pts | Hybrid-PIMC WON MATCH
+Pair 4882/5000 [Seed 401311]: Hybrid-PIMC 420+355=775 pts vs Hybrid-PIMC 359+439=798 pts | Net: -23 pts | Hybrid-PIMC WON MATCH
+Pair 4887/5000 [Seed 401466]: Hybrid-PIMC 412+434=846 pts vs Hybrid-PIMC 477+397=874 pts | Net: -28 pts | Hybrid-PIMC WON MATCH
+Pair 4891/5000 [Seed 401590]: Hybrid-PIMC 427+478=905 pts vs Hybrid-PIMC 426+462=888 pts | Net: +17 pts | Hybrid-PIMC WON MATCH
+Pair 4886/5000 [Seed 401435]: Hybrid-PIMC 378+351=729 pts vs Hybrid-PIMC 418+454=872 pts | Net: -143 pts | Hybrid-PIMC WON MATCH
+Pair 4896/5000 [Seed 401745]: Hybrid-PIMC 460+296=756 pts vs Hybrid-PIMC 279+471=750 pts | Net: +6 pts | Hybrid-PIMC WON MATCH
+Pair 4892/5000 [Seed 401621]: Hybrid-PIMC 546+387=933 pts vs Hybrid-PIMC 319+351=670 pts | Net: +263 pts | Hybrid-PIMC WON MATCH
+Pair 4885/5000 [Seed 401404]: Hybrid-PIMC 399+367=766 pts vs Hybrid-PIMC 373+434=807 pts | Net: -41 pts | Hybrid-PIMC WON MATCH
+Pair 4898/5000 [Seed 401807]: Hybrid-PIMC 391+442=833 pts vs Hybrid-PIMC 435+410=845 pts | Net: -12 pts | Hybrid-PIMC WON MATCH
+Pair 4888/5000 [Seed 401497]: Hybrid-PIMC 390+367=757 pts vs Hybrid-PIMC 399+431=830 pts | Net: -73 pts | Hybrid-PIMC WON MATCH
+Pair 4894/5000 [Seed 401683]: Hybrid-PIMC 517+315=832 pts vs Hybrid-PIMC 408+417=825 pts | Net: +7 pts | Hybrid-PIMC WON MATCH
+Pair 4893/5000 [Seed 401652]: Hybrid-PIMC 403+385=788 pts vs Hybrid-PIMC 383+417=800 pts | Net: -12 pts | Hybrid-PIMC WON MATCH
+Pair 4860/5000 [Seed 400629]: Hybrid-PIMC 314+375=689 pts vs Hybrid-PIMC 484+454=938 pts | Net: -249 pts | Hybrid-PIMC WON MATCH
+Pair 4890/5000 [Seed 401559]: Hybrid-PIMC 396+370=766 pts vs Hybrid-PIMC 362+342=704 pts | Net: +62 pts | Hybrid-PIMC WON MATCH
+Pair 4899/5000 [Seed 401838]: Hybrid-PIMC 423+516=939 pts vs Hybrid-PIMC 482+375=857 pts | Net: +82 pts | Hybrid-PIMC WON MATCH
+Pair 4901/5000 [Seed 401900]: Hybrid-PIMC 404+349=753 pts vs Hybrid-PIMC 418+402=820 pts | Net: -67 pts | Hybrid-PIMC WON MATCH
+Pair 4902/5000 [Seed 401931]: Hybrid-PIMC 390+368=758 pts vs Hybrid-PIMC 325+373=698 pts | Net: +60 pts | Hybrid-PIMC WON MATCH
+Pair 4911/5000 [Seed 402210]: Hybrid-PIMC 474+299=773 pts vs Hybrid-PIMC 302+414=716 pts | Net: +57 pts | Hybrid-PIMC WON MATCH
+Pair 4904/5000 [Seed 401993]: Hybrid-PIMC 315+414=729 pts vs Hybrid-PIMC 423+414=837 pts | Net: -108 pts | Hybrid-PIMC WON MATCH
+Pair 4897/5000 [Seed 401776]: Hybrid-PIMC 454+499=953 pts vs Hybrid-PIMC 394+395=789 pts | Net: +164 pts | Hybrid-PIMC WON MATCH
+Pair 4909/5000 [Seed 402148]: Hybrid-PIMC 511+464=975 pts vs Hybrid-PIMC 371+397=768 pts | Net: +207 pts | Hybrid-PIMC WON MATCH
+Pair 4905/5000 [Seed 402024]: Hybrid-PIMC 345+508=853 pts vs Hybrid-PIMC 439+392=831 pts | Net: +22 pts | Hybrid-PIMC WON MATCH
+Pair 4912/5000 [Seed 402241]: Hybrid-PIMC 482+357=839 pts vs Hybrid-PIMC 357+482=839 pts | Net: +0 pts | MATCH TIED
+Pair 4907/5000 [Seed 402086]: Hybrid-PIMC 502+485=987 pts vs Hybrid-PIMC 417+431=848 pts | Net: +139 pts | Hybrid-PIMC WON MATCH
+Pair 4906/5000 [Seed 402055]: Hybrid-PIMC 409+450=859 pts vs Hybrid-PIMC 439+413=852 pts | Net: +7 pts | Hybrid-PIMC WON MATCH
+Pair 4895/5000 [Seed 401714]: Hybrid-PIMC 398+446=844 pts vs Hybrid-PIMC 364+343=707 pts | Net: +137 pts | Hybrid-PIMC WON MATCH
+Pair 4913/5000 [Seed 402272]: Hybrid-PIMC 366+400=766 pts vs Hybrid-PIMC 426+462=888 pts | Net: -122 pts | Hybrid-PIMC WON MATCH
+Pair 4903/5000 [Seed 401962]: Hybrid-PIMC 372+500=872 pts vs Hybrid-PIMC 457+375=832 pts | Net: +40 pts | Hybrid-PIMC WON MATCH
+Pair 4916/5000 [Seed 402365]: Hybrid-PIMC 398+356=754 pts vs Hybrid-PIMC 388+431=819 pts | Net: -65 pts | Hybrid-PIMC WON MATCH
+Pair 4917/5000 [Seed 402396]: Hybrid-PIMC 382+442=824 pts vs Hybrid-PIMC 415+408=823 pts | Net: +1 pts | Hybrid-PIMC WON MATCH
+Pair 4914/5000 [Seed 402303]: Hybrid-PIMC 477+362=839 pts vs Hybrid-PIMC 448+397=845 pts | Net: -6 pts | Hybrid-PIMC WON MATCH
+Pair 4900/5000 [Seed 401869]: Hybrid-PIMC 344+339=683 pts vs Hybrid-PIMC 360+424=784 pts | Net: -101 pts | Hybrid-PIMC WON MATCH
+Pair 4924/5000 [Seed 402613]: Hybrid-PIMC 331+433=764 pts vs Hybrid-PIMC 354+317=671 pts | Net: +93 pts | Hybrid-PIMC WON MATCH
+Pair 4908/5000 [Seed 402117]: Hybrid-PIMC 444+458=902 pts vs Hybrid-PIMC 351+396=747 pts | Net: +155 pts | Hybrid-PIMC WON MATCH
+Pair 4910/5000 [Seed 402179]: Hybrid-PIMC 552+466=1018 pts vs Hybrid-PIMC 430+431=861 pts | Net: +157 pts | Hybrid-PIMC WON MATCH
+Pair 4921/5000 [Seed 402520]: Hybrid-PIMC 445+414=859 pts vs Hybrid-PIMC 403+397=800 pts | Net: +59 pts | Hybrid-PIMC WON MATCH
+Pair 4925/5000 [Seed 402644]: Hybrid-PIMC 445+382=827 pts vs Hybrid-PIMC 395+349=744 pts | Net: +83 pts | Hybrid-PIMC WON MATCH
+Pair 4919/5000 [Seed 402458]: Hybrid-PIMC 458+438=896 pts vs Hybrid-PIMC 396+429=825 pts | Net: +71 pts | Hybrid-PIMC WON MATCH
+Pair 4918/5000 [Seed 402427]: Hybrid-PIMC 488+437=925 pts vs Hybrid-PIMC 359+419=778 pts | Net: +147 pts | Hybrid-PIMC WON MATCH
+Pair 4923/5000 [Seed 402582]: Hybrid-PIMC 465+380=845 pts vs Hybrid-PIMC 391+489=880 pts | Net: -35 pts | Hybrid-PIMC WON MATCH
+Pair 4928/5000 [Seed 402737]: Hybrid-PIMC 468+404=872 pts vs Hybrid-PIMC 357+506=863 pts | Net: +9 pts | Hybrid-PIMC WON MATCH
+Pair 4922/5000 [Seed 402551]: Hybrid-PIMC 424+409=833 pts vs Hybrid-PIMC 364+406=770 pts | Net: +63 pts | Hybrid-PIMC WON MATCH
+Pair 4932/5000 [Seed 402861]: Hybrid-PIMC 376+407=783 pts vs Hybrid-PIMC 415+421=836 pts | Net: -53 pts | Hybrid-PIMC WON MATCH
+Pair 4926/5000 [Seed 402675]: Hybrid-PIMC 418+344=762 pts vs Hybrid-PIMC 336+375=711 pts | Net: +51 pts | Hybrid-PIMC WON MATCH
+Pair 4930/5000 [Seed 402799]: Hybrid-PIMC 337+348=685 pts vs Hybrid-PIMC 477+524=1001 pts | Net: -316 pts | Hybrid-PIMC WON MATCH
+Pair 4929/5000 [Seed 402768]: Hybrid-PIMC 397+320=717 pts vs Hybrid-PIMC 290+391=681 pts | Net: +36 pts | Hybrid-PIMC WON MATCH
+Pair 4937/5000 [Seed 403016]: Hybrid-PIMC 469+397=866 pts vs Hybrid-PIMC 462+376=838 pts | Net: +28 pts | Hybrid-PIMC WON MATCH
+Pair 4934/5000 [Seed 402923]: Hybrid-PIMC 277+377=654 pts vs Hybrid-PIMC 472+428=900 pts | Net: -246 pts | Hybrid-PIMC WON MATCH
+Pair 4936/5000 [Seed 402985]: Hybrid-PIMC 544+375=919 pts vs Hybrid-PIMC 375+521=896 pts | Net: +23 pts | Hybrid-PIMC WON MATCH
+Pair 4939/5000 [Seed 403078]: Hybrid-PIMC 425+458=883 pts vs Hybrid-PIMC 503+400=903 pts | Net: -20 pts | Hybrid-PIMC WON MATCH
+Pair 4920/5000 [Seed 402489]: Hybrid-PIMC 366+406=772 pts vs Hybrid-PIMC 357+512=869 pts | Net: -97 pts | Hybrid-PIMC WON MATCH
+Pair 4933/5000 [Seed 402892]: Hybrid-PIMC 360+374=734 pts vs Hybrid-PIMC 400+359=759 pts | Net: -25 pts | Hybrid-PIMC WON MATCH
+Pair 4927/5000 [Seed 402706]: Hybrid-PIMC 453+377=830 pts vs Hybrid-PIMC 445+381=826 pts | Net: +4 pts | Hybrid-PIMC WON MATCH
+Pair 4935/5000 [Seed 402954]: Hybrid-PIMC 480+431=911 pts vs Hybrid-PIMC 435+450=885 pts | Net: +26 pts | Hybrid-PIMC WON MATCH
+Pair 4941/5000 [Seed 403140]: Hybrid-PIMC 381+315=696 pts vs Hybrid-PIMC 371+435=806 pts | Net: -110 pts | Hybrid-PIMC WON MATCH
+Pair 4931/5000 [Seed 402830]: Hybrid-PIMC 328+344=672 pts vs Hybrid-PIMC 351+479=830 pts | Net: -158 pts | Hybrid-PIMC WON MATCH
+Pair 4915/5000 [Seed 402334]: Hybrid-PIMC 491+484=975 pts vs Hybrid-PIMC 498+362=860 pts | Net: +115 pts | Hybrid-PIMC WON MATCH
+Pair 4944/5000 [Seed 403233]: Hybrid-PIMC 424+327=751 pts vs Hybrid-PIMC 374+360=734 pts | Net: +17 pts | Hybrid-PIMC WON MATCH
+Pair 4942/5000 [Seed 403171]: Hybrid-PIMC 361+395=756 pts vs Hybrid-PIMC 494+435=929 pts | Net: -173 pts | Hybrid-PIMC WON MATCH
+Pair 4943/5000 [Seed 403202]: Hybrid-PIMC 447+407=854 pts vs Hybrid-PIMC 381+404=785 pts | Net: +69 pts | Hybrid-PIMC WON MATCH
+Pair 4940/5000 [Seed 403109]: Hybrid-PIMC 446+472=918 pts vs Hybrid-PIMC 389+385=774 pts | Net: +144 pts | Hybrid-PIMC WON MATCH
+Pair 4945/5000 [Seed 403264]: Hybrid-PIMC 384+431=815 pts vs Hybrid-PIMC 393+428=821 pts | Net: -6 pts | Hybrid-PIMC WON MATCH
+Pair 4946/5000 [Seed 403295]: Hybrid-PIMC 323+387=710 pts vs Hybrid-PIMC 375+387=762 pts | Net: -52 pts | Hybrid-PIMC WON MATCH
+Pair 4950/5000 [Seed 403419]: Hybrid-PIMC 486+380=866 pts vs Hybrid-PIMC 466+468=934 pts | Net: -68 pts | Hybrid-PIMC WON MATCH
+Pair 4954/5000 [Seed 403543]: Hybrid-PIMC 478+357=835 pts vs Hybrid-PIMC 404+458=862 pts | Net: -27 pts | Hybrid-PIMC WON MATCH
+Pair 4951/5000 [Seed 403450]: Hybrid-PIMC 419+409=828 pts vs Hybrid-PIMC 412+466=878 pts | Net: -50 pts | Hybrid-PIMC WON MATCH
+Pair 4949/5000 [Seed 403388]: Hybrid-PIMC 421+438=859 pts vs Hybrid-PIMC 446+402=848 pts | Net: +11 pts | Hybrid-PIMC WON MATCH
+Pair 4947/5000 [Seed 403326]: Hybrid-PIMC 438+341=779 pts vs Hybrid-PIMC 367+423=790 pts | Net: -11 pts | Hybrid-PIMC WON MATCH
+Pair 4938/5000 [Seed 403047]: Hybrid-PIMC 418+433=851 pts vs Hybrid-PIMC 416+396=812 pts | Net: +39 pts | Hybrid-PIMC WON MATCH
+Pair 4955/5000 [Seed 403574]: Hybrid-PIMC 388+327=715 pts vs Hybrid-PIMC 520+489=1009 pts | Net: -294 pts | Hybrid-PIMC WON MATCH
+Pair 4952/5000 [Seed 403481]: Hybrid-PIMC 377+402=779 pts vs Hybrid-PIMC 532+400=932 pts | Net: -153 pts | Hybrid-PIMC WON MATCH
+Pair 4953/5000 [Seed 403512]: Hybrid-PIMC 412+376=788 pts vs Hybrid-PIMC 389+433=822 pts | Net: -34 pts | Hybrid-PIMC WON MATCH
+Pair 4958/5000 [Seed 403667]: Hybrid-PIMC 495+413=908 pts vs Hybrid-PIMC 378+349=727 pts | Net: +181 pts | Hybrid-PIMC WON MATCH
+Pair 4963/5000 [Seed 403822]: Hybrid-PIMC 475+377=852 pts vs Hybrid-PIMC 402+446=848 pts | Net: +4 pts | Hybrid-PIMC WON MATCH
+Pair 4962/5000 [Seed 403791]: Hybrid-PIMC 465+400=865 pts vs Hybrid-PIMC 304+543=847 pts | Net: +18 pts | Hybrid-PIMC WON MATCH
+Pair 4956/5000 [Seed 403605]: Hybrid-PIMC 386+328=714 pts vs Hybrid-PIMC 368+474=842 pts | Net: -128 pts | Hybrid-PIMC WON MATCH
+Pair 4965/5000 [Seed 403884]: Hybrid-PIMC 496+343=839 pts vs Hybrid-PIMC 422+539=961 pts | Net: -122 pts | Hybrid-PIMC WON MATCH
+Pair 4959/5000 [Seed 403698]: Hybrid-PIMC 413+420=833 pts vs Hybrid-PIMC 388+412=800 pts | Net: +33 pts | Hybrid-PIMC WON MATCH
+Pair 4960/5000 [Seed 403729]: Hybrid-PIMC 330+391=721 pts vs Hybrid-PIMC 389+302=691 pts | Net: +30 pts | Hybrid-PIMC WON MATCH
+Pair 4968/5000 [Seed 403977]: Hybrid-PIMC 472+388=860 pts vs Hybrid-PIMC 415+421=836 pts | Net: +24 pts | Hybrid-PIMC WON MATCH
+Pair 4964/5000 [Seed 403853]: Hybrid-PIMC 427+507=934 pts vs Hybrid-PIMC 512+392=904 pts | Net: +30 pts | Hybrid-PIMC WON MATCH
+Pair 4961/5000 [Seed 403760]: Hybrid-PIMC 482+388=870 pts vs Hybrid-PIMC 383+471=854 pts | Net: +16 pts | Hybrid-PIMC WON MATCH
+Pair 4966/5000 [Seed 403915]: Hybrid-PIMC 363+402=765 pts vs Hybrid-PIMC 350+386=736 pts | Net: +29 pts | Hybrid-PIMC WON MATCH
+Pair 4967/5000 [Seed 403946]: Hybrid-PIMC 367+467=834 pts vs Hybrid-PIMC 383+393=776 pts | Net: +58 pts | Hybrid-PIMC WON MATCH
+Pair 4957/5000 [Seed 403636]: Hybrid-PIMC 491+306=797 pts vs Hybrid-PIMC 347+470=817 pts | Net: -20 pts | Hybrid-PIMC WON MATCH
+Pair 4977/5000 [Seed 404256]: Hybrid-PIMC 430+423=853 pts vs Hybrid-PIMC 441+395=836 pts | Net: +17 pts | Hybrid-PIMC WON MATCH
+Pair 4970/5000 [Seed 404039]: Hybrid-PIMC 403+344=747 pts vs Hybrid-PIMC 363+442=805 pts | Net: -58 pts | Hybrid-PIMC WON MATCH
+Pair 4969/5000 [Seed 404008]: Hybrid-PIMC 432+392=824 pts vs Hybrid-PIMC 339+458=797 pts | Net: +27 pts | Hybrid-PIMC WON MATCH
+Pair 4971/5000 [Seed 404070]: Hybrid-PIMC 408+351=759 pts vs Hybrid-PIMC 398+422=820 pts | Net: -61 pts | Hybrid-PIMC WON MATCH
+Pair 4975/5000 [Seed 404194]: Hybrid-PIMC 419+405=824 pts vs Hybrid-PIMC 430+409=839 pts | Net: -15 pts | Hybrid-PIMC WON MATCH
+Pair 4972/5000 [Seed 404101]: Hybrid-PIMC 409+456=865 pts vs Hybrid-PIMC 454+398=852 pts | Net: +13 pts | Hybrid-PIMC WON MATCH
+Pair 4974/5000 [Seed 404163]: Hybrid-PIMC 568+393=961 pts vs Hybrid-PIMC 373+445=818 pts | Net: +143 pts | Hybrid-PIMC WON MATCH
+Pair 4980/5000 [Seed 404349]: Hybrid-PIMC 468+473=941 pts vs Hybrid-PIMC 465+420=885 pts | Net: +56 pts | Hybrid-PIMC WON MATCH
+Pair 4976/5000 [Seed 404225]: Hybrid-PIMC 428+439=867 pts vs Hybrid-PIMC 336+342=678 pts | Net: +189 pts | Hybrid-PIMC WON MATCH
+Pair 4982/5000 [Seed 404411]: Hybrid-PIMC 400+436=836 pts vs Hybrid-PIMC 368+424=792 pts | Net: +44 pts | Hybrid-PIMC WON MATCH
+Pair 4978/5000 [Seed 404287]: Hybrid-PIMC 467+329=796 pts vs Hybrid-PIMC 405+430=835 pts | Net: -39 pts | Hybrid-PIMC WON MATCH
+Pair 4973/5000 [Seed 404132]: Hybrid-PIMC 437+393=830 pts vs Hybrid-PIMC 350+369=719 pts | Net: +111 pts | Hybrid-PIMC WON MATCH
+Pair 4981/5000 [Seed 404380]: Hybrid-PIMC 570+405=975 pts vs Hybrid-PIMC 405+570=975 pts | Net: +0 pts | MATCH TIED
+Pair 4985/5000 [Seed 404504]: Hybrid-PIMC 430+387=817 pts vs Hybrid-PIMC 346+436=782 pts | Net: +35 pts | Hybrid-PIMC WON MATCH
+Pair 4979/5000 [Seed 404318]: Hybrid-PIMC 371+426=797 pts vs Hybrid-PIMC 395+418=813 pts | Net: -16 pts | Hybrid-PIMC WON MATCH
+Pair 4983/5000 [Seed 404442]: Hybrid-PIMC 368+399=767 pts vs Hybrid-PIMC 327+382=709 pts | Net: +58 pts | Hybrid-PIMC WON MATCH
+Pair 4948/5000 [Seed 403357]: Hybrid-PIMC 326+523=849 pts vs Hybrid-PIMC 549+326=875 pts | Net: -26 pts | Hybrid-PIMC WON MATCH
+Pair 4984/5000 [Seed 404473]: Hybrid-PIMC 314+394=708 pts vs Hybrid-PIMC 356+358=714 pts | Net: -6 pts | Hybrid-PIMC WON MATCH
+Pair 4987/5000 [Seed 404566]: Hybrid-PIMC 373+344=717 pts vs Hybrid-PIMC 414+427=841 pts | Net: -124 pts | Hybrid-PIMC WON MATCH
+Pair 4991/5000 [Seed 404690]: Hybrid-PIMC 321+423=744 pts vs Hybrid-PIMC 452+371=823 pts | Net: -79 pts | Hybrid-PIMC WON MATCH
+Pair 4988/5000 [Seed 404597]: Hybrid-PIMC 446+387=833 pts vs Hybrid-PIMC 394+462=856 pts | Net: -23 pts | Hybrid-PIMC WON MATCH
+Pair 4986/5000 [Seed 404535]: Hybrid-PIMC 358+320=678 pts vs Hybrid-PIMC 372+298=670 pts | Net: +8 pts | Hybrid-PIMC WON MATCH
+Pair 4989/5000 [Seed 404628]: Hybrid-PIMC 527+422=949 pts vs Hybrid-PIMC 363+375=738 pts | Net: +211 pts | Hybrid-PIMC WON MATCH
+Pair 5000/5000 [Seed 404969]: Hybrid-PIMC 382+468=850 pts vs Hybrid-PIMC 337+490=827 pts | Net: +23 pts | Hybrid-PIMC WON MATCH
+Pair 4993/5000 [Seed 404752]: Hybrid-PIMC 433+368=801 pts vs Hybrid-PIMC 436+409=845 pts | Net: -44 pts | Hybrid-PIMC WON MATCH
+Pair 4994/5000 [Seed 404783]: Hybrid-PIMC 387+447=834 pts vs Hybrid-PIMC 454+432=886 pts | Net: -52 pts | Hybrid-PIMC WON MATCH
+Pair 4998/5000 [Seed 404907]: Hybrid-PIMC 461+397=858 pts vs Hybrid-PIMC 400+407=807 pts | Net: +51 pts | Hybrid-PIMC WON MATCH
+Pair 4995/5000 [Seed 404814]: Hybrid-PIMC 476+378=854 pts vs Hybrid-PIMC 374+497=871 pts | Net: -17 pts | Hybrid-PIMC WON MATCH
+Pair 4996/5000 [Seed 404845]: Hybrid-PIMC 402+385=787 pts vs Hybrid-PIMC 406+396=802 pts | Net: -15 pts | Hybrid-PIMC WON MATCH
+Pair 4990/5000 [Seed 404659]: Hybrid-PIMC 372+540=912 pts vs Hybrid-PIMC 411+385=796 pts | Net: +116 pts | Hybrid-PIMC WON MATCH
+Pair 4997/5000 [Seed 404876]: Hybrid-PIMC 429+301=730 pts vs Hybrid-PIMC 290+448=738 pts | Net: -8 pts | Hybrid-PIMC WON MATCH
+Pair 4999/5000 [Seed 404938]: Hybrid-PIMC 374+476=850 pts vs Hybrid-PIMC 278+431=709 pts | Net: +141 pts | Hybrid-PIMC WON MATCH
+Pair 4992/5000 [Seed 404721]: Hybrid-PIMC 464+424=888 pts vs Hybrid-PIMC 408+459=867 pts | Net: +21 pts | Hybrid-PIMC WON MATCH
+Pair 4657/5000 [Seed 394336]: Hybrid-PIMC 387+435=822 pts vs Hybrid-PIMC 346+394=740 pts | Net: +82 pts | Hybrid-PIMC WON MATCH
+
+===========================================================================
+ PARALLEL DUPLICATE TOURNAMENT RESULTS SUMMARY (ZERO TILE LUCK)
+===========================================================================
+Matchup: Alphable V4 Hybrid PIMC (Native Simulation + Neural Re-Ranking) vs Alphable V4 Hybrid PIMC (Native Simulation + Neural Re-Ranking)
+Total Games Played: 10000 (5000 duplicate pairs) across 24 workers in 10374.7s (1.04s/game)
+Match Pair Record : 2441W - 2425L - 134D (50.2% Match Win Rate for Hybrid-PIMC)
+Hybrid-PIMC Mean Score: 412.1 pts (Bingos/Game: 1.74)
+Hybrid-PIMC Mean Score: 411.8 pts (Bingos/Game: 1.73)
+Net Score Spread  : +0.4 pts per game in favor of Hybrid-PIMC
+Phase Net Spreads : Opening +0.3 | Midgame +0.4 | Pre-End -0.0 | End -0.3 pts/game
+---------------------------------------------------------------------------
+ STATISTICAL SIGNIFICANCE (ZERO TILE LUCK TEST)
+---------------------------------------------------------------------------
+Match Win Rate (95% CI) : 50.2% ± 1.4% [48.8% — 51.5%]
+Net Spread (95% CI)     : +0.4 ± 1.4 pts/game [-1.0 — +1.7 pts]
+Paired t-Test (H0: Δ=0) : t = 0.50, p-value = 0.6146 (Not Yet Statistically Significant (p >= 0.05))
+===========================================================================
+
+---------------------------------------------------------------------------
+ PERSISTED TELEMETRY & LEDGER RECORD
+---------------------------------------------------------------------------
+ ✓ Run ID        : run_20261208_184640
+ ✓ Telemetry File: data/tournaments/run_20261208_184640_Hybrid-PIMC_vs_Hybrid-PIMC_10000g_dup_ablation-neural.json
+ ✓ History Ledger: data/tournaments/tournament_history.jsonl
+ Tip: View past runs with 'python cli.py history'
+      Compare runs with   'python cli.py history --compare <run1> <run2>'
+===========================================================================
+
+===========================================================================
+   TOURNAMENT COMPLETED SUCCESSFULLY
+   Finished Timestamp: Tue Dec  8 18:46:43 CST 2026
+   Output Logs Saved : Mill-2806490.out
+===========================================================================
