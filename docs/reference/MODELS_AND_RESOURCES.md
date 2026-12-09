@@ -58,7 +58,7 @@ Checkpoints can be paired with any search preset using `--model <preset>` and `-
 | **`static-magpie`** (`magpie`) | Base MAGPIE (KLV Static) | Off | 1-Ply Static KLV | Off | Classical C baseline used in Benchmark 1. |
 | **`magpie-pat`** (`pat-magpie`) | Base MAGPIE + PAT | On | 1-Ply Static KLV + `-pat` | Off | Positional-adjusted 1-ply C baseline. |
 | **`magpie-tuned`** (`tuned-magpie`, `magpie-max`, `magpie-sim`) | Simulation-Enabled MAGPIE (6x30) | On | Native C PIMC (6 cands $\times$ 30 iters) + Exact Endgame | Off | Classical simulation baseline used in Benchmark 2. |
-| **`magpie-matched`** | Compute-Matched Simulation-Enabled MAGPIE (8x35) | On | Native C PIMC (8 cands $\times$ 35 iters) + Exact Endgame | Off | Compute-matched baseline queued in `slurm/submit_ablation_suite.sh`. |
+| **`magpie-matched`** | Compute-Matched Simulation-Enabled MAGPIE (8x35) | On | Native C PIMC (8 cands $\times$ 35 iters) + Exact Endgame | Off | Compute-matched baseline evaluated in `heldout-matched` (`+1.63` pts vs `hybrid-pimc`). |
 
 ---
 

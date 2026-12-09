@@ -70,30 +70,29 @@ To test for temporal stability across seed sequences, we partition the 5,000 dup
 \end{tabular}
 \end{table}
 
-\subsubsection{Exploratory Game-Phase Sensitivity Breakdown ($N = 40$ Pairs)}
+\subsubsection{Game-Phase Decomposition ($N = 5,000$ Pairs)}
 
-Benchmark~1's 10,000-game telemetry (\texttt{run\_20261016\_155029}) recorded total match scores without per-phase point splits. To inspect where margins accumulate within a game, we ran an exploratory phase-instrumented probe (\texttt{run\_20261109\_171805}) of $N = 40$ duplicate pairs ($80$ games) comparing 2-ply \bams\ (\texttt{latest}) against 1-ply Static Base \magpie\ across four phases: Opening (Turns 1--5), Midgame ($|\bag| > 14$), Pre-Endgame ($1 \le |\bag| \le 14$), and Endgame ($|\bag| = 0$).
+Benchmark~1's original telemetry (\texttt{run\_20261016\_155029}) recorded total match scores without per-phase splits. An initial 40-pair exploratory probe (\texttt{run\_20261109\_171805}, overall $+13.7\text{ pts/game}$, $95\%$ CI $[-4.7, +32.0]$, $t = 1.46$, $p = 0.1522$) gave an inconclusive signal of $+17.67 \pm 7.85$ points in late-game play versus $-4.00 \pm 7.12$ in opening and midgame turns.
 
-In this 40-pair sample (overall mean $+13.7\text{ pts/game}$, $95\%$ CI $[-4.7, +32.0]\text{ pts}$, $t = 1.46$, $p = 0.1522$ --- statistically inconclusive overall), early and midgame spreads averaged $-4.00 \pm 7.12\text{ pts}$ while pre-endgame and endgame combined for $+17.67 \pm 7.85\text{ pts}$ (Table~\ref{tab:phase_breakdown}). Because an 80-game probe lacks statistical power to establish phase-level margins, these figures are exploratory only; a full $5,000$-pair phase-instrumented run (\texttt{phase-10k}, \texttt{START\_SEED=400000}) is queued in \texttt{slurm/submit\_ablation\_suite.sh}.
+To measure phase-level margins with adequate power, we executed \texttt{phase-10k} (\texttt{run\_20261208\_101343}, \texttt{START\_SEED=400000}) on the Missouri S\&T cluster across $N = 5,000$ disjoint duplicate pairs ($10,000$ games) comparing 2-ply \bams\ (\texttt{latest}) against 1-ply Static Base \magpie. Overall, \texttt{latest} achieved a $55.20\%$ pair win rate ($2,708\text{W} - 2,188\text{L} - 104\text{D}$, Wilson $95\%$ CI $[53.82\%, 56.57\%]$, $Z = 7.35$, $p = 1.93 \times 10^{-13}$), a $52.67\%$ game-level win rate ($5,245\text{W} - 4,711\text{L} - 44\text{D}$), and a $+5.95\text{ pts/game}$ net spread ($95\%$ CI $[+4.36, +7.54]$, $t = +7.33$, $p = 2.60 \times 10^{-13}$). Table~\ref{tab:phase_breakdown} decomposes this $+5.95\text{-point}$ margin across four game phases: Opening (Turns 1--5), Midgame ($|\bag| > 14$), Pre-Endgame ($1 \le |\bag| \le 14$), and Endgame ($|\bag| = 0$).
+
+Contrary to our exploratory 40-pair probe, Pre-Endgame differential was null ($-0.33 \pm 1.01\text{ pts/game}$, $p = 0.518$) and Midgame lookahead contributed only a borderline $+1.33 \pm 1.35\text{ pts/game}$ ($p = 0.0537$). Instead, $+4.45 \pm 0.89\text{ pts/game}$ ($t = +9.77$, $p = 2.31 \times 10^{-22}$), or $75\%$ of the overall advantage over 1-ply static \magpie, originated in zero-bag endgames where \texttt{latest} delegates to \magpie's exact alpha-beta minimax solver.
 
 \begin{table}[!htbp]
 \centering
 \small
-\caption{Exploratory Game-Phase Point Differential Profile ($N = 40$ Pairs / $80$ Games, \texttt{run\_20261109\_171805}; overall $p = 0.1522$).}
+\caption{Full-Scale Game-Phase Point Differential Profile ($N = 5,000$ Pairs / $10,000$ Games, \texttt{phase-10k}, \texttt{run\_20261208\_101343}; overall $+5.95\text{ pts/game}$, $p = 2.60 \times 10^{-13}$).}
 \label{tab:phase_breakdown}
-\begin{tabular}{lccc}
+\begin{tabular}{lcccc}
 \toprule
-\textbf{Game Phase} & \textbf{Win Rate} & \textbf{Net Spread} & \textbf{Std Error} \\
+\textbf{Game Phase} & \textbf{Net Spread / Game} & \textbf{95\% CI Half-Width} & \textbf{Paired $t$} & \textbf{Two-Tailed $p$} \\
 \midrule
-Opening (Turns 1--5) & 38.75\% & $-1.89\text{ pts}$ & $\pm 1.93\text{ pts}$ \\
-Midgame ($|\bag| > 14$) & 52.50\% & $-2.11\text{ pts}$ & $\pm 6.62\text{ pts}$ \\
+Opening (Turns 1--5) & $+0.50\text{ pts}$ & $\pm 0.43\text{ pts}$ & $+2.31$ & $0.0211$ \\
+Midgame ($|\bag| > 14$) & $+1.33\text{ pts}$ & $\pm 1.35\text{ pts}$ & $+1.93$ & $0.0537$ \\
+Pre-Endgame ($1 \le |\bag| \le 14$) & $-0.33\text{ pts}$ & $\pm 1.01\text{ pts}$ & $-0.65$ & $0.518$ \\
+Endgame ($|\bag| = 0$) & \textbf{+4.45 pts} & $\pm 0.89\text{ pts}$ & \textbf{+9.77} & \textbf{$2.31 \times 10^{-22}$} \\
 \midrule
-\textbf{Early + Midgame} & 45.62\% & \textbf{--4.00 pts} & $\pm 7.12\text{ pts}$ \\
-\midrule
-Pre-Endgame ($1 \le |\bag| \le 14$) & 60.00\% & $+7.60\text{ pts}$ & $\pm 5.48\text{ pts}$ \\
-Endgame ($|\bag| = 0$) & 63.75\% & $+10.07\text{ pts}$ & $\pm 5.30\text{ pts}$ \\
-\midrule
-\textbf{Late Game (Pre+End)} & 61.88\% & \textbf{+17.67 pts} & $\pm 7.85\text{ pts}$ \\
+\textbf{Total All Phases} & \textbf{+5.95 pts} & $\pm 1.59\text{ pts}$ & \textbf{+7.33} & \textbf{$2.60 \times 10^{-13}$} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -143,20 +142,13 @@ Two-Tailed $p$-value & \textbf{$p = 2.829 \times 10^{-8}$} \\
 
 Across $4,999$ duplicate pairs ($9,998$ games), \algo\ Hybrid PIMC achieved a pair match win rate of $53.30\%$ ($2,652\text{W} - 2,322\text{L} - 25\text{D}$) and a game-level win rate of $50.18\%$ ($4,997\text{W} - 4,961\text{L} - 40\text{D}$, indistinguishable from $50\%$ at the individual game level). Scoring totaled $4,172,954$ points ($417.38$ pts/game) against $4,131,480$ points ($413.23$ pts/game), yielding $+41,474$ cumulative net points ($+4.15$ pts/game, $+8.30$ pts/pair, $\sigma_{\mathrm{game}} = 52.83$ pts, $\sigma_{\mathrm{pair}} = 105.66$ pts, $\mathrm{SE}_{\mathrm{game}} = 0.747$ pts, paired $t = +5.5517$, $p = 2.829 \times 10^{-8}$).
 
-\paragraph{Methodological Disclosures and Queued Cluster Suite.}
-Two design factors constrain causal interpretation of Benchmark~2 on its own:
+\paragraph{Methodological Limitations of Benchmark~2.}
+Two design factors prevent interpreting Benchmark~2 alone as proof that neural valuation or belief tracking drives its margin:
 \begin{enumerate}
-    \item \textbf{Development Seed-Stream Overlap:} Benchmark~2 used seed parameters \nolinkurl{start_seed=1000} and \nolinkurl{seed_stride=31}, sharing seeds with the November 12--14 Hybrid PIMC development runs---specifically overlapping pairs $1$--$500$ of the 500-pair dev run (\nolinkurl{run_20261112_143839}) and pairs $1$--$778$ of an earlier 778-pair HPC slice (\nolinkurl{run_20261114_213504}).
-    \item \textbf{Compute and Feature Asymmetry:} \texttt{hybrid-pimc} evaluated $8$ candidates $\times$ $35$ PIMC iterations with win-probability ($w = 8.0$), cross-attention neural value ($w = 3.0$), and volatility ($w = 0.4$) re-ranking, whereas \texttt{magpie-tuned} used $6$ candidates $\times$ $30$ PIMC iterations. Consequently, Benchmark~2 measures the combined \texttt{hybrid-pimc} bundle against the $6 \times 30$ baseline rather than isolating any single component under matched rollouts.
+    \item \textbf{Development Seed-Stream Overlap:} Benchmark~2 used seed parameters \nolinkurl{start_seed=1000} and \nolinkurl{seed_stride=31}, sharing seeds with the November 12--14 Hybrid PIMC development runs, including pairs $1$--$500$ of the 500-pair dev run (\nolinkurl{run_20261112_143839}) and pairs $1$--$778$ of an earlier 778-pair HPC slice (\nolinkurl{run_20261114_213504}).
+    \item \textbf{Compute and Feature Asymmetry:} \texttt{hybrid-pimc} evaluated $8$ candidates $\times$ $35$ PIMC iterations with win-probability ($w = 8.0$), cross-attention neural value ($w = 3.0$), and volatility ($w = 0.4$) re-ranking, whereas \texttt{magpie-tuned} used $6$ candidates $\times$ $30$ PIMC iterations. Benchmark~2 therefore measured a bundled configuration under unequal rollout compute.
 \end{enumerate}
-To obtain held-out compute-matched evidence and isolate individual modules on disjoint seeds, five $5,000$-pair ($10,000$-game) sweeps are queued for Missouri S\&T ``The Mill'' via \nolinkurl{slurm/submit_ablation_suite.sh} (none have completed yet, so no pending results are reported here):
-\begin{itemize}
-    \item \nolinkurl{heldout-matched} (\nolinkurl{START_SEED=200000}): \texttt{hybrid-pimc} vs.\ \texttt{magpie-matched} ($8 \times 35$ compute-matched).
-    \item \nolinkurl{ablation-neural} (\nolinkurl{START_SEED=250000}): \texttt{hybrid-pimc} vs.\ \texttt{hybrid-pimc} with neural value disabled (\nolinkurl{value_weight=0.0}).
-    \item \nolinkurl{ablation-wp-vol} (\nolinkurl{START_SEED=300000}): \texttt{hybrid-pimc} with \nolinkurl{win_prob_weight=0.0}, \nolinkurl{use_volatility_control=false} vs.\ \texttt{magpie-matched}.
-    \item \nolinkurl{ablation-belief} (\nolinkurl{START_SEED=350000}): \texttt{latest} vs.\ \texttt{latest} with \nolinkurl{use_belief_tracker=false}.
-    \item \nolinkurl{phase-10k} (\nolinkurl{START_SEED=400000}): \texttt{latest} vs.\ \texttt{magpie} with full per-phase telemetry.
-\end{itemize}
+Section~\ref{sec:heldout_ablations} reports the five disjoint $5,000$-pair runs executed on Missouri S\&T ``The Mill'' via \nolinkurl{slurm/submit_ablation_suite.sh} to separate these factors.
 
 \subsubsection{Additive Decomposition of Game A and Game B Margins}
 
@@ -208,7 +200,7 @@ Thus, the $-12.18\text{ pt}$ Game~B margin reflects the $\sim 16.3\text{-pt}$ fi
 
 \subsubsection{Convergence Dynamics}
 
-Figure~\ref{fig:convergence} and Table~\ref{tab:convergence_trajectory} report cumulative statistics sorted strictly by \texttt{pair} index across sample milestones. In the initial $N = 250$ pairs, sample variance produced an elevated mean spread of $+10.85$ points ($t = +3.29$). As the sample expanded through $500$, $1,000$, $2,500$, and $4,999$ pairs, the mean spread settled toward $+4.15$ points per game while the paired $t$-statistic fluctuated non-monotonically (e.g., dipping from $+3.29$ to $+2.78$ at $N = 500$ and from $+3.74$ to $+3.53$ at $N = 2,500$) before reaching $+5.55$ at $N = 4,999$. The $95\%$ confidence interval $[+2.68, +5.61]$ quantifies uncertainty along this specific $4,999$-pair seed stream (\texttt{start\_seed=1000, seed\_stride=31}); generalization to disjoint seeds and compute-matched budgets is tested by the queued \texttt{heldout-matched} run.
+Figure~\ref{fig:convergence} and Table~\ref{tab:convergence_trajectory} report cumulative statistics sorted strictly by \texttt{pair} index across sample milestones. In the initial $N = 250$ pairs, sample variance produced an elevated mean spread of $+10.85$ points ($t = +3.29$). As the sample expanded through $500$, $1,000$, $2,500$, and $4,999$ pairs, the mean spread settled toward $+4.15$ points per game while the paired $t$-statistic fluctuated non-monotonically (e.g., dipping from $+3.29$ to $+2.78$ at $N = 500$ and from $+3.74$ to $+3.53$ at $N = 2,500$) before reaching $+5.55$ at $N = 4,999$. The $95\%$ confidence interval $[+2.68, +5.61]$ quantifies uncertainty along this specific $4,999$-pair development seed stream (\texttt{start\_seed=1000, seed\_stride=31}).
 
 \begin{figure}[!htbp]
 \centering
@@ -284,3 +276,36 @@ Figure~\ref{fig:convergence} and Table~\ref{tab:convergence_trajectory} report c
 \end{tabular}%
 }
 \end{table}
+
+\subsection{Held-Out Compute-Matched Evaluation and Component Ablations}
+\label{sec:heldout_ablations}
+
+To remove development seed overlap and isolate search-budget, neural-value, win-probability/volatility, and belief-tracking effects, we executed the full five-job suite in \texttt{slurm/submit\_ablation\_suite.sh} on Missouri S\&T ``The Mill'' using disjoint seed ranges (\texttt{START\_SEED} $200000$--$400000$). Four jobs hit the 18-hour SLURM walltime limit with $4,722$ to $4,997$ pairs finished and were resumed cleanly via \texttt{--resume} (\texttt{Mill-2806489} through \texttt{Mill-2806492}) to complete all $5,000$ duplicate pairs ($10,000$ games) in every sweep. Table~\ref{tab:ablation_suite} summarizes all five completed evaluations alongside per-move latency and endgame solver fallback counts.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Disjoint-Seed Held-Out and Component-Ablation Suite on Missouri S\&T ``The Mill'' ($N = 5,000$ Duplicate Pairs / $10,000$ Games Each, CSW24).}
+\label{tab:ablation_suite}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llcccccccc}
+\toprule
+\textbf{Run Tag (Seed)} & \textbf{Matchup (P1 vs.\ P2)} & \textbf{Pair W--L--D} & \textbf{Pair WR (Wilson 95\%)} & \textbf{Game WR} & \textbf{Net Spread / Game} & \textbf{Paired $t$} & \textbf{Two-Tailed $p$} & \textbf{Move Latency (ms)} & \textbf{EG Fallbacks} \\
+\midrule
+\texttt{phase-10k} (400k) & \texttt{latest} vs.\ \texttt{magpie} & $2708\text{--}2188\text{--}104$ & $55.20\%$ $[53.8, 56.6]$ & $52.67\%$ & $+5.95 \pm 1.59$ & $+7.33$ & $2.60 \times 10^{-13}$ & $2271.7$ / $1.1$ & $0$ / $0$ \\
+\texttt{heldout-matched} (200k) & \texttt{hybrid-pimc} vs.\ \texttt{magpie-matched} ($8\times 35$) & $2531\text{--}2412\text{--}57$ & $51.19\%$ $[49.8, 52.6]$ & $49.63\%$ & $+1.63 \pm 1.38$ & $+2.32$ & $0.0204$ & $6991.6$ / $6529.6$ & $0$ / $2048$ \\
+\texttt{ablation-neural} (250k) & \texttt{hybrid-pimc} vs.\ \texttt{hybrid-pimc} (\texttt{val\_w=0}) & $2441\text{--}2425\text{--}134$ & $50.16\%$ $[48.8, 51.6]$ & $50.30\%$ & $+0.36 \pm 1.38$ & $+0.50$ & $0.6146$ & $6704.5$ / $6292.1$ & $0$ / $0$ \\
+\texttt{ablation-wp-vol} (300k) & \texttt{hybrid-pimc} (no WP/vol) vs.\ \texttt{magpie-matched} & $2459\text{--}2498\text{--}43$ & $49.61\%$ $[48.2, 51.0]$ & $48.44\%$ & $-0.30 \pm 1.37$ & $-0.44$ & $0.6630$ & $6742.9$ / $6654.4$ & $0$ / $2125$ \\
+\texttt{ablation-belief} (350k) & \texttt{latest} vs.\ \texttt{latest} (\texttt{belief=false}) & $2427\text{--}2379\text{--}194$ & $50.48\%$ $[49.1, 51.9]$ & $50.13\%$ & $+0.04 \pm 1.60$ & $+0.05$ & $0.9602$ & $1825.3$ / $2119.8$ & $0$ / $0$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+These five controlled tournaments establish four empirical facts that substantially revise our earlier interpretation of Benchmark~2:
+\begin{enumerate}
+    \item \textbf{Compute-matching removes most of Benchmark~2's margin (\texttt{heldout-matched}):} When \magpie\ receives the same $8 \times 35$ PIMC rollout budget on fresh seeds, Hybrid PIMC's net spread falls $61\%$ from $+4.15$ to $+1.63 \pm 1.38$ points per game ($t = +2.32$, $p = 0.0204$; $413.30$ vs.\ $411.70$ pts/game). Pair match win rate drops to $51.19\%$ (Wilson $95\%$ CI $[49.80\%, 52.57\%]$, $Z = 1.68$, $p = 0.0924$), and game-level win rate is $49.63\%$ ($4,937\text{W} - 5,010\text{L} - 53\text{D}$). Notably, this small positive spread persists even though \texttt{magpie-matched} triggered $2,048$ endgame fallback moves versus $0$ for Hybrid PIMC, while Hybrid PIMC actually trailed in the endgame phase ($-0.71 \pm 0.79$, $p = 0.0765$) and gained mainly in midgame ($+1.48 \pm 1.20$, $p = 0.0160$).
+    \item \textbf{Neural value adds no detectable edge (\texttt{ablation-neural}):} Setting \texttt{value\_weight=0.0} on Player~2 inside Hybrid PIMC yields $+0.36 \pm 1.38$ points per game ($50.16\%$ pair win rate, $50.30\%$ game win rate, $t = +0.50$, $p = 0.6146$) while adding roughly $412\text{ ms}$ of mean move latency ($6704.5$ vs.\ $6292.1\text{ ms}$). The $95\%$ confidence interval $[-1.03, +1.74]$ allows at most a $\sim 1.7$-point edge, ruling out any large benefit from the neural value term in this setup.
+    \item \textbf{Win-probability and volatility explain the remaining margin (\texttt{ablation-wp-vol}):} Disabling \texttt{win\_prob\_weight} and \texttt{use\_volatility\_control} while leaving \texttt{value\_weight=3.0} active drops Hybrid PIMC against \texttt{magpie-matched} to $-0.30 \pm 1.37$ points per game ($49.61\%$ pair win rate, $48.44\%$ game win rate, $t = -0.44$, $p = 0.6630$). Combined with \texttt{ablation-neural}, this indicates that any remaining $+1.6$-point edge over static-equity sorting in C PIMC comes from combining simulated win probability ($w = 8.0$) and board-volatility re-ranking rather than from the ResNet-18 value network.
+    \item \textbf{Rule-based rack tracking adds zero strength (\texttt{ablation-belief}):} Disabling \texttt{OpponentTracker} in 2-ply \bams\ (\texttt{latest}) yields $50.48\%$ pair win rate ($+0.04 \pm 1.60$ points per game, $457.80$ vs.\ $457.80$ pts/game, $2.31$ vs.\ $2.31$ bingos/game, $t = +0.05$, $p = 0.9602$). Under tournament evaluation constraints (\texttt{state\_before=None}), pass/exchange/low-score power-tile decays produced no measurable score or win-rate gain.
+\end{enumerate}

@@ -247,7 +247,7 @@ for pair in data["details"][:5]:
     print(f"  Endgame Net:     {pair['phase_scores_p1']['endgame'] - pair['phase_scores_p2']['endgame']} pts")
 ```
 
-This telemetry reveals whether an engine wins through early board scoring or late-game bag management. In an exploratory 40-pair (80-game) phase-instrumented probe (`run_20261109_171805`, overall $+13.7$ pts, 95% CI $[-4.7, +32.0]$, $p = 0.1522$ — statistically inconclusive overall), opening and midgame turns averaged $-4.00 \pm 7.12$ pts while pre-endgame and endgame combined for $+17.67 \pm 7.85$ pts. Benchmark 1's 10,000-game telemetry did not record per-phase spreads; a 5,000-pair phase-instrumented sweep (`phase-10k`, `START_SEED=400000`) is queued in `slurm/submit_ablation_suite.sh`.
+This telemetry reveals whether an engine wins through early board scoring or late-game bag management. While an exploratory 40-pair probe (`run_20261109_171805`, $p = 0.1522$) gave noisy estimates, the completed 5,000-pair `phase-10k` sweep (`run_20261208_101343`, `START_SEED=400000`) measured Opening `+0.50`, Midgame `+1.33`, Pre-Endgame `-0.33`, and Endgame **+4.45 pts/game** ($p = 2.31 \times 10^{-22}$), showing that 75% of 2-ply BAMS's `+5.95`-point advantage over 1-ply static MAGPIE came from zero-bag exact alpha-beta solving.
 
 ---
 

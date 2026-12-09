@@ -1,33 +1,29 @@
 \section{Late-Game Optimization and Exact Solvers}
 \label{sec:late_game}
 
-The transition from open midgame play to the late game is marked by a fundamental phase change in information structure. As the tile bag empties, the space of unseen letters shrinks to zero, and the game transitions from a stochastic POMDP into a deterministic, perfect-information combinatorial game. \algo\ implements specialized algorithmic modules to exploit this transition.
+Once the tile bag empties, unseen letter uncertainty drops to zero and Scrabble becomes a deterministic, complete-information game. \algo\ applies two late-game mechanisms across the bag-depletion boundary.
 
 \subsection{Pre-Endgame Tempo and Pool-Hazard Sticking}
 
-When the tile bag reaches $1 \le |\bag| \le 5$ (\texttt{use\_pre\_endgame=True} in \texttt{alphable/search/bams.py}), \bams\ invokes a pre-endgame equity adjustment (\texttt{\_evaluate\_pre\_endgame}) before Monte Carlo rollout evaluation. (Note that tournament telemetry in \texttt{alphable/platform/eval.py} groups $1 \le |\bag| \le 14$ into the \texttt{pre\_endgame} reporting bucket for aggregate phase breakdowns, whereas the algorithmic adjustment activates specifically at $1 \le |\bag| \le 5$.)
+When the tile bag holds $1 \le |\bag| \le 5$ tiles (\texttt{use\_pre\_endgame=True} in \texttt{alphable/search/bams.py}), \bams\ adjusts candidate static equities via \texttt{\_evaluate\_pre\_endgame} before rollout evaluation. (Note that tournament reporting in \texttt{alphable/platform/eval.py} groups turns with $1 \le |\bag| \le 14$ under the \texttt{pre\_endgame} label for phase aggregation, whereas the heuristic itself runs only for $1 \le |\bag| \le 5$.)
 
-For each tile $t$ in the unseen pool $U$, the heuristic assigns a pool-hazard score $h(t)$: blanks (\texttt{?}) score $+4.0$ and \texttt{S} scores $+2.0$; \texttt{Q} scores $-3.5$ if a \texttt{U} is present on the board or candidate leave and $-7.5$ otherwise; \texttt{Z}, \texttt{J}, \texttt{X} score $-2.5$; and \texttt{V}, \texttt{W} score $-2.0$. Summing over $U$ yields total pool hazard $H_{\mathrm{pool}} = \sum_{t \in U} h(t)$ and mean hazard $\bar{h} = H_{\mathrm{pool}} / \max(1, |U|)$. Let $k = \mathrm{get\_tiles\_played}$ and $\mathrm{bag\_rem} = |\bag| - k$. Candidate static equity receives an additive adjustment $\Delta_{\mathrm{pre}}$:
+For each tile $t$ in the unseen pool $U$, the heuristic assigns a pool-hazard score $h(t)$: blanks (\texttt{?}) score $+4.0$ and \texttt{S} scores $+2.0$; \texttt{Q} scores $-3.5$ when a \texttt{U} appears on the board or candidate leave and $-7.5$ otherwise; \texttt{Z}, \texttt{J}, \texttt{X} score $-2.5$; and \texttt{V}, \texttt{W} score $-2.0$. Summing over $U$ gives total pool hazard $H_{\mathrm{pool}} = \sum_{t \in U} h(t)$ and mean hazard $\bar{h} = H_{\mathrm{pool}} / \max(1, |U|)$. Let $k = \mathrm{get\_tiles\_played}$ and $\mathrm{bag\_rem} = |\bag| - k$. Candidate equity receives an additive offset $\Delta_{\mathrm{pre}}$:
 \begin{itemize}
-    \item \textbf{Bag-emptying ($k \ge |\bag|$):} Awards a $+2.0$ tempo bonus for freezing the opponent with their current rack and transitioning into exact endgame play, plus $(d / |U|) H_{\mathrm{pool}}$ weighted by the player's draw $d = \min(|\bag|, 7 - |\mathrm{leave}|)$.
-    \item \textbf{One-tile sticking ($\mathrm{bag\_rem} = 1$):} Applies $-1.5\,\bar{h}$, rewarding plays that force the opponent to draw from a hazardous pool ($\bar{h} < 0$) while penalizing plays that concede a valuable tile ($\bar{h} > 0$).
-    \item \textbf{Remaining bag ($\mathrm{bag\_rem} \ge 2$):} Applies $-0.5\,(\mathrm{bag\_rem} / |U|) H_{\mathrm{pool}}$.
-    \item \textbf{Short-leave bonus:} Adds $+0.8$ whenever $|\mathrm{leave}| \le 2$, favoring low-tile leaves approaching bag depletion.
+    \item Bag-emptying ($k \ge |\bag|$): adds a $+2.0$ tempo bonus plus $(d / |U|) H_{\mathrm{pool}}$ weighted by the player's draw $d = \min(|\bag|, 7 - |\mathrm{leave}|)$.
+    \item One-tile sticking ($\mathrm{bag\_rem} = 1$): adds $-1.5\,\bar{h}$ to favor leaving an opponent to draw from a low-value pool.
+    \item Remaining bag ($\mathrm{bag\_rem} \ge 2$): adds $-0.5\,(\mathrm{bag\_rem} / |U|) H_{\mathrm{pool}}$.
+    \item Short-leave adjustment: adds $+0.8$ whenever $|\mathrm{leave}| \le 2$.
 \end{itemize}
 
 \subsection{Exact Alpha-Beta Minimax Endgame Solver}
 
-Once the tile bag reaches zero ($|\bag| = 0$), private information vanishes entirely: Player 1's rack $\rack_1$ and Player 2's rack $\rack_2 = U$ are completely known to both agents. At this instant, \algo\ switches from \bams\ to an exact complete-information alpha-beta minimax solver.
-
-The search solves directly to terminal game states, typically spanning $6$ to $10$ plies until one player plays out their rack or consecutive passes occur. When player $p$ plays out all tiles in rack $\rack_p$, the standard tournament Scrabble scoring rule applies:
+When $|\bag| = 0$, Player 1's rack $\rack_1$ and Player 2's rack $\rack_2 = U$ are completely known. \algo\ delegates move selection to \magpie's exact alpha-beta minimax endgame solver (\texttt{\_solve\_exact\_endgame} in \texttt{alphable/search/bams.py}), which searches $6$ to $10$ plies to terminal rack-out or consecutive passes. When a player empties their rack first, tournament rules add twice the opponent's remaining tile values:
 \begin{equation}
     \label{eq:endgame_terminal}
-    \Delta_{\mathrm{terminal}} = S_1 - S_2 \pm 2 \sum_{t \in \rack_{\opp}} \mathrm{PointValue}(t)
+    \Delta_{\mathrm{terminal}} = S_1 - S_2 \pm 2 \sum_{t \in \rack_{\opp}} \mathrm{PointValue}(t).
 \end{equation}
-where twice the face value of the opponent's unplayed tiles is transferred to the player who played out.
+Candidate moves are ordered by score and tile count using Zobrist transposition tables inside \magpie. In the five cluster runs, \bams\ and Hybrid PIMC never triggered an endgame fallback because they supplied \texttt{solve\_endgame} with up to $100$ or all generated moves matching the solver's top line. By contrast, \texttt{magpie-matched} matched \texttt{solve\_endgame} output only against its top $20$ static candidates (\texttt{alphable/platform/policies.py:290}), causing $2,048$ endgame fallbacks in \texttt{heldout-matched} and $2,125$ in \texttt{ablation-wp-vol}. Also note that calling \texttt{endgame} without an explicit node cap produced occasional slow positions exceeding $10$--$35$ minutes per move on closed racks during cluster execution.
 
-To explore this terminal search space within practical tournament time constraints, the solver maintains an exact transposition table indexed by Zobrist hash keys over $(\board, \rack_1, \rack_2, p)$. Candidate moves are ordered dynamically by immediate score and rack depletion rate, achieving high alpha-beta branch pruning efficiency.
+\subsection{Measured Phase Contribution Against Static Baselines}
 
-\subsection{Empirical Divergence from Heuristic Baselines}
-
-In 1-ply static engines (including Base \magpie\ in default mode), endgame decisions are made greedily using $\score(a) + \leaveval(\rack \setminus a)$. Because tabular leave values are calibrated for midgame draws, they fail completely when no bag remains. A greedy 1-ply engine frequently selects a 25-point play that leaves one unplayable letter on its rack, allowing an exact solver to execute a 15-point play followed by a terminal outplay, winning the game by $+30$ points on unplayed tile transfer. In an exploratory 40-pair (80-game) phase-instrumented probe (\texttt{run\_20261109\_171805}, overall $+13.7$ pts, $95\%$ CI $[-4.7, +32.0]$, $p = 0.1522$; \S\ref{sec:experiments}), pre-endgame and endgame combined for $+17.67 \pm 7.85$ net points against static heuristics; because Benchmark~1's 10,000-game telemetry did not log per-phase spreads, a full 5,000-pair phase-instrumented run (\texttt{phase-10k}) is queued in \texttt{slurm/submit\_ablation\_suite.sh}.
+Static 1-ply \magpie\ continues using greedy midgame leave values even when $|\bag| = 0$, frequently playing for immediate points instead of sacrificing a few points to set up a two-turn outplay. An initial 40-pair exploratory probe (\texttt{run\_20261109\_171805}, overall $p = 0.1522$) gave a noisy $+7.60 \pm 5.48$ point estimate for pre-endgame play. When we ran the full 5,000-pair phase-instrumented benchmark (\texttt{phase-10k}; \S\ref{sec:experiments}), pre-endgame differential was $-0.33 \pm 1.01$ points ($p = 0.518$), whereas exact endgame solving at $|\bag| = 0$ contributed $+4.45 \pm 0.89$ points per game ($t = +9.77, p = 2.31 \times 10^{-22}$), accounting for $75\%$ of \algo\ \bams's $+5.95$-point lead over 1-ply static \magpie.

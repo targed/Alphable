@@ -101,10 +101,52 @@ def verify_10000g_dataset(json_path: Path):
         print(f"{b_idx+1:<6} | {start+1:>4}–{end:<6} | {b_wr:>11.2f}% | {b_mean:>+15.2f} pts | {b_t:>8.2f} | {b_p:.2e}")
 
     print("================================================================================")
-    print("VERDICT: Primary telemetry exactly verifies all published paper figures.")
+    print("VERDICT: Primary Benchmark 1 telemetry verified.")
     print("================================================================================\n")
+
+
+def verify_mill_suite(tournaments_dir: Path):
+    """Verify all 5 completed 5,000-pair disjoint-seed runs in Table 7 / ablation_suite."""
+    expected_runs = [
+        ("phase-10k", "run_20261208_101343_V4-Champion_vs_Base-MAGPIE_10000g_dup_phase-10k.json"),
+        ("heldout-matched", "run_20261208_170108_Hybrid-PIMC_vs_MAGPIE-Matched_10000g_dup_heldout-matched.json"),
+        ("ablation-neural", "run_20261208_184640_Hybrid-PIMC_vs_Hybrid-PIMC_10000g_dup_ablation-neural.json"),
+        ("ablation-wp-vol", "run_20261208_220354_Hybrid-PIMC_vs_MAGPIE-Matched_10000g_dup_ablation-wp-vol.json"),
+        ("ablation-belief", "run_20261209_005009_V4-Champion_vs_V4-Champion_10000g_dup_ablation-belief.json"),
+    ]
+    print("--- TABLE 7: DISJOINT-SEED HELD-OUT & ABLATION SUITE (50,000 GAMES) ---")
+    print(f"{'Tag':<16} | {'Pairs':<5} | {'W-L-D':<16} | {'PairWR':<7} | {'GameWR':<7} | {'Spread (95% CI)':<16} | {'t':<6} | {'p-value':<10}")
+    print("-" * 96)
+    for tag, fname in expected_runs:
+        fpath = tournaments_dir / fname
+        if not fpath.exists():
+            print(f"Error: Missing Mill suite dataset at {fpath}")
+            sys.exit(1)
+        with open(fpath, "r", encoding="utf-8") as f:
+            d = json.load(f)
+        det = d["details"]
+        n = len(det)
+        w = sum(1 for r in det if r["net_spread"] > 0)
+        l = sum(1 for r in det if r["net_spread"] < 0)
+        t_cnt = sum(1 for r in det if r["net_spread"] == 0)
+        wr = (w + 0.5 * t_cnt) / n * 100.0
+        gw = sum((1 if r["p1_gameA_score"] > r["p2_gameA_score"] else 0) + (1 if r["p1_gameB_score"] > r["p2_gameB_score"] else 0) for r in det)
+        gt = sum((1 if r["p1_gameA_score"] == r["p2_gameA_score"] else 0) + (1 if r["p1_gameB_score"] == r["p2_gameB_score"] else 0) for r in det)
+        gwr = (gw + 0.5 * gt) / (2 * n) * 100.0
+        sp = np.array([r["net_spread"] / 2.0 for r in det])
+        mean_sp = float(np.mean(sp))
+        se_sp = float(np.std(sp, ddof=1) / math.sqrt(n))
+        ci_sp = 1.95996 * se_sp
+        t_stat = mean_sp / se_sp
+        p_val = float(st.t.sf(abs(t_stat), df=n - 1) * 2.0)
+        wld = f"{w}-{l}-{t_cnt}"
+        sp_str = f"{mean_sp:+.2f} +/- {ci_sp:.2f}"
+        print(f"{tag:<16} | {n:<5} | {wld:<16} | {wr:>5.2f}% | {gwr:>5.2f}% | {sp_str:<16} | {t_stat:>+6.2f} | {p_val:.3e}")
+    print("================================================================================\n")
+
 
 if __name__ == "__main__":
     repo_root = Path(__file__).resolve().parent.parent
     data_file = repo_root / "data" / "tournaments" / "run_20261016_155029_V4-Champion_vs_Base-MAGPIE_10000g_dup.json"
     verify_10000g_dataset(data_file)
+    verify_mill_suite(repo_root / "data" / "tournaments")

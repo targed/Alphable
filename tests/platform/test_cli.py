@@ -124,7 +124,7 @@ def test_cmd_history_ledger():
     from alphable.cli import cmd_history
     import argparse
 
-    args = argparse.Namespace(show=None, compare=None, tag=None, model=None, limit=25)
+    args = argparse.Namespace(show=None, compare=None, tag=None, model=None, limit=100)
     buf = io.StringIO()
     with patch("sys.stdout", buf):
         cmd_history(args)

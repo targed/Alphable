@@ -17,7 +17,7 @@ Our evaluation covers two 10,000-game paired duplicate tournaments (CSW24 lexico
      ```
    - **Run ID / Telemetry:** `run_20261016_155029` ([`data/tournaments/run_20261016_155029_V4-Champion_vs_Base-MAGPIE_10000g_dup.json`](file:///home/targed/Documents/Git/Alphable/data/tournaments/run_20261016_155029_V4-Champion_vs_Base-MAGPIE_10000g_dup.json))
    - **Result:** 5,000 duplicate pairs (10,000 games), $2,746\text{W} - 2,183\text{L} - 71\text{D}$, **55.63% match win rate**, **+7.06 pts/game** ($\sigma_{\mathrm{game}} = 57.08$, $\sigma_{\mathrm{pair}} = 114.17$, $t = 8.7489$, $p = 2.900 \times 10^{-18}$).
-   - **Takeaway:** 2-ply BAMS outperforms 1-ply static KLV heuristics across all five 1,000-pair blocks. Benchmark 1 did not record per-phase spreads; an exploratory 40-pair phase probe (`run_20261109_171805`, overall $+13.7$ pts, $p = 0.1522$) suggested $+17.67 \pm 7.85$ pts in late-game vs.\ $-4.00 \pm 7.12$ in early/midgame, with a full 5,000-pair `phase-10k` run queued in `slurm/submit_ablation_suite.sh`.
+   - **Takeaway:** 2-ply BAMS outperforms 1-ply static KLV heuristics across all five 1,000-pair blocks. The full 5,000-pair phase-instrumented sweep (`phase-10k`, `run_20261208_101343`, `START_SEED=400000`) scored $+5.95 \pm 1.59$ pts/game ($55.20\%$ pair WR, $p = 2.60 \times 10^{-13}$), proving that $+4.45 \pm 0.89$ pts/game ($75\%$ of the gain) came from exact alpha-beta endgame solving ($p = 2.31 \times 10^{-22}$) rather than midgame ($+1.33$, $p = 0.0537$) or pre-endgame heuristics ($-0.33$, $p = 0.518$).
 
 2. **Parameter Ceiling Audit (`latest` vs. `magpie-tuned`)**
    - When MAGPIE's native C PIMC rollouts (`6` cands $\times$ `30` iters, ~98k nps), `-pat CSW24`, and exact alpha-beta endgame solver are turned on (`magpie-tuned`), `magpie-tuned` beats `magpie` by $+63.02$ pts (20 pairs, $t = 4.54$) and beats standalone 2-ply BAMS (`latest`) by **46.48 pts/game** (20 pairs, 20% win rate, $t = -3.72$, 95% CI $[-72.65, -20.30]$).
@@ -39,7 +39,11 @@ Our evaluation covers two 10,000-game paired duplicate tournaments (CSW24 lexico
      ```
    - **Run ID / Telemetry:** `run_20261115_203000` ([`data/tournaments/run_20261115_203000_Hybrid-PIMC_vs_MAGPIE-Tuned_10000g_dup.json`](file:///home/targed/Documents/Git/Alphable/data/tournaments/run_20261115_203000_Hybrid-PIMC_vs_MAGPIE-Tuned_10000g_dup.json))
    - **Result:** 4,999 duplicate pairs (9,998 games; pair 4875 missing from SLURM recovery), $2,652\text{W} - 2,322\text{L} - 25\text{D}$ (**53.30% pair match win rate**), $4,997\text{W} - 4,961\text{L} - 40\text{D}$ (**50.18% game-level win rate**), **+4.15 pts/game** ($+41,474$ total net points, $\sigma_{\mathrm{game}} = 52.83$, $\sigma_{\mathrm{pair}} = 105.66$, $\mathrm{SE}_{\mathrm{game}} = 0.747$, $t = 5.5517$, $p = 2.83 \times 10^{-8}$).
-   - **Takeaway & Scope:** Game A ($+20.48$ pts) and Game B ($-12.18$ pts) decompose additively into $+4.15$ pts/game average margin $\pm 16.33$ pts/game first-mover seat bias. Because this run used the `start_seed=1000, seed_stride=31` stream (overlapping Nov 12–14 dev runs on pairs 1–500 and 1–778) and paired `8x35` + win-prob/neural/volatility re-ranking against `6x30` `magpie-tuned`, five disjoint 5,000-pair cluster jobs (`heldout-matched`, `ablation-neural`, `ablation-wp-vol`, `ablation-belief`, `phase-10k`; `START_SEED` `200000`–`400000`) are queued in [`slurm/submit_ablation_suite.sh`](file:///home/targed/Documents/Git/Alphable/slurm/submit_ablation_suite.sh).
+   - **Takeaway & Scope:** Game A ($+20.48$ pts) and Game B ($-12.18$ pts) decompose additively into $+4.15$ pts/game average margin $\pm 16.33$ pts/game first-mover seat bias. Because this run used the `start_seed=1000, seed_stride=31` stream (overlapping Nov 12–14 dev runs on pairs 1–500 and 1–778) and paired `8x35` + re-ranking against `6x30` `magpie-tuned`, five disjoint 5,000-pair cluster jobs (`START_SEED` `200000`–`400000`) were executed via [`slurm/submit_ablation_suite.sh`](file:///home/targed/Documents/Git/Alphable/slurm/submit_ablation_suite.sh):
+     - `heldout-matched` (`hybrid-pimc` vs `magpie-matched` $8\times 35$): **51.19%** pair WR ($49.63\%$ game WR), **+1.63 ± 1.38 pts/game** ($t=2.32, p=0.0204$).
+     - `ablation-neural` (`hybrid-pimc` vs `value_weight=0.0`): **50.16%** pair WR ($50.30\%$ game WR), **+0.36 ± 1.38 pts/game** ($t=0.50, p=0.6146$; null).
+     - `ablation-wp-vol` (`hybrid-pimc` no WP/vol vs `magpie-matched`): **49.61%** pair WR ($48.44\%$ game WR), **-0.30 ± 1.37 pts/game** ($t=-0.44, p=0.6630$; null).
+     - `ablation-belief` (`latest` vs `use_belief_tracker=false`): **50.48%** pair WR ($50.13\%$ game WR), **+0.04 ± 1.60 pts/game** ($t=0.05, p=0.9602$; null).
 
 ---
 
@@ -148,9 +152,14 @@ python cli.py tournament --opponent magpie --games 100 --tag "depth-scaling"
 
 ## 3. Tournament Results History
 
-| Series Description | Total Games | Record | Win Rate | Alphable Mean | Opp Mean | Net Spread |
+| **Series Description** | Total Games | Record | Win Rate | Alphable Mean | Opp Mean | Net Spread |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Hybrid PIMC vs Tuned MAGPIE (The Mill HPC)** | 9,998 (4,999 pairs) | 2,652W - 2,322L - 25D | **53.30%** | 417.38 pts | 413.23 pts | **+4.15 pts** |
+| **`phase-10k` (`latest` vs `magpie`, fresh seeds)** | 10,000 (5,000 pairs) | 2,708W - 2,188L - 104D | **55.20%** (52.67% game) | 463.0 pts | 457.1 pts | **+5.95 pts** |
+| **`heldout-matched` (`hybrid-pimc` vs `magpie-matched` 8x35)** | 10,000 (5,000 pairs) | 2,531W - 2,412L - 57D | **51.19%** (49.63% game) | 413.3 pts | 411.7 pts | **+1.63 pts** |
+| **`ablation-neural` (`hybrid-pimc` vs `value_weight=0`)** | 10,000 (5,000 pairs) | 2,441W - 2,425L - 134D | 50.16% (50.30% game) | 412.1 pts | 411.8 pts | +0.36 pts ($p=0.615$) |
+| **`ablation-wp-vol` (no WP/vol vs `magpie-matched`)** | 10,000 (5,000 pairs) | 2,459W - 2,498L - 43D | 49.61% (48.44% game) | 412.5 pts | 412.8 pts | -0.30 pts ($p=0.663$) |
+| **`ablation-belief` (`latest` vs `use_belief_tracker=false`)** | 10,000 (5,000 pairs) | 2,427W - 2,379L - 194D | 50.48% (50.13% game) | 457.8 pts | 457.8 pts | +0.04 pts ($p=0.960$) |
+| **Hybrid PIMC vs Tuned MAGPIE (`6x30`, The Mill HPC)** | 9,998 (4,999 pairs) | 2,652W - 2,322L - 25D | **53.30%** (50.18% game) | 417.38 pts | 413.23 pts | **+4.15 pts** |
 | **Latest (2-Ply BAMS) vs Base MAGPIE (Duplicate)** | 10,000 (5,000 pairs) | 2,746W - 2,183L - 71D | **55.63%** | 460.9 pts | 453.8 pts | **+7.06 pts** |
 | **Latest (Scaled 2-Ply + Volatility) vs Base MAGPIE** | 3,000 (1,500 pairs) | 806W - 664L - 30D | 54.7% | 460.5 pts | 453.5 pts | +7.1 pts |
 | **5-Frontiers vs Base MAGPIE** | 1,000 | 540W - 456L - 4D | 54.2% | 458.1 pts | 448.3 pts | +9.8 pts |

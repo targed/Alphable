@@ -8,9 +8,10 @@
 
 **Alphable** is an open-source Scrabble AI that combines C GADDAG move generation ([MAGPIE](https://github.com/jvc56/MAGPIE)) with a ResNet-18 cross-attention value network, Bayesian negative-evidence opponent rack tracking, and **Belief-Augmented Monte Carlo Search (BAMS)**.
 
-We evaluated Alphable across two large-scale paired duplicate tournaments (CSW24 lexicon):
-1. **Standalone 2-Ply BAMS (`latest`) vs. 1-Ply Static KLV Base MAGPIE (`magpie`)**: **55.63% pair match win rate** ($2,746\text{W} - 2,183\text{L} - 71\text{D}$, $5,000$ pairs / $10,000$ games), **+7.06 ± 0.81 pts/game** ($t = 8.749$, $p = 2.90 \times 10^{-18}$).
-2. **Hybrid PIMC (`hybrid-pimc`, $8\times 35$ + re-ranking) vs. Simulation-Enabled MAGPIE (`magpie-tuned`, $6\times 30$)**: **53.30% pair match win rate** ($2,652\text{W} - 2,322\text{L} - 25\text{D}$) and **50.18% game-level win rate** ($4,997\text{W} - 4,961\text{L} - 40\text{D}$) across $4,999$ duplicate pairs ($9,998$ games; pair $4875$ missing from SLURM recovery) on Missouri S&T's "The Mill" cluster, **+4.15 pts/game** ($t = 5.5517$, $p = 2.83 \times 10^{-8}$; `start_seed=1000, seed_stride=31`). Disjoint-seed compute-matched and ablation runs (`START_SEED` `200000`–`400000`) are queued in [`slurm/submit_ablation_suite.sh`](slurm/submit_ablation_suite.sh).
+We evaluated Alphable across seven large-scale paired duplicate tournaments (69,998 CSW24 games total):
+1. **Standalone 2-Ply BAMS (`latest`) vs. 1-Ply Static KLV Base MAGPIE (`magpie`)**: **55.63% pair match win rate** ($2,746\text{W} - 2,183\text{L} - 71\text{D}$, $5,000$ pairs / $10,000$ games), **+7.06 ± 1.58 pts/game** ($t = 8.749$, $p = 2.90 \times 10^{-18}$). On a disjoint 5,000-pair phase-instrumented run (`phase-10k`), `latest` won **55.20%** (**+5.95 ± 1.59 pts/game**, $p = 2.60 \times 10^{-13}$), with **+4.45 pts/game (75%)** coming from zero-bag exact alpha-beta endgame solving rather than midgame search (+1.33, $p = 0.0537$) or pre-endgame heuristics (-0.33, $p = 0.518$).
+2. **Hybrid PIMC (`hybrid-pimc`, $8\times 35$ + re-ranking) vs. Simulation-Enabled MAGPIE**: Against $6 \times 30$ `magpie-tuned` along the `start_seed=1000, seed_stride=31` stream ($4,999$ pairs / $9,998$ games), Hybrid PIMC scored **53.30% pair win rate** ($50.18\%$ game win rate) and **+4.15 ± 1.46 pts/game** ($p = 2.83 \times 10^{-8}$). When rollout budgets are equalized to $8 \times 35$ (`magpie-matched`) on $5,000$ disjoint held-out pairs (`heldout-matched`), the spread shrinks by $61\%$ to **+1.63 ± 1.38 pts/game** (**51.19%** pair win rate, **49.63%** game win rate, $p = 0.0204$).
+3. **Component Ablations (5,000 pairs / 10,000 games each on disjoint seeds)**: Disabling the ResNet-18 value network inside Hybrid PIMC (`ablation-neural`, `value_weight=0.0`) gave **+0.36 ± 1.38 pts/game** ($50.16\%$ pair win rate, $p = 0.615$). Disabling Bayesian rack tracking in 2-ply BAMS (`ablation-belief`) gave **+0.04 ± 1.60 pts/game** ($50.48\%$ pair win rate, $p = 0.960$). Disabling win-probability and volatility re-ranking while keeping neural value active dropped Hybrid PIMC to **-0.30 ± 1.37 pts/game** vs `magpie-matched` ($p = 0.663$). See Section 8 of the paper for the code-level root-cause diagnosis (`apply_move` perspective swap and before-move distillation targets).
 
 > **Research Paper**: [Alphable: Belief-Augmented Monte Carlo Search and Cross-Attention Valuation in Imperfect-Information Scrabble](paper/alphable_v4.pdf) (28 pages, PDF)
 
@@ -35,7 +36,7 @@ We evaluated Alphable across two large-scale paired duplicate tournaments (CSW24
 | `hybrid-pimc` | Native C PIMC rollouts (`8` cands $\times$ `35` iters, ~98k nps) + win-prob (`w=8.0`), Cross-Attention Value Net (`w=3.0`), and volatility (`w=0.4`) re-ranking | On | C PIMC + Re-Ranking + Exact Endgame | Primary hybrid engine; evaluated in Benchmark 2 |
 | `magpie` | Base MAGPIE 1-ply static KLV leave equity | Off | 1-ply static C lookup | Classical baseline in Benchmark 1 |
 | `magpie-tuned` | Simulation-Enabled MAGPIE (`6` cands $\times$ `30` iters C PIMC + exact alpha-beta endgame) | On | Native C PIMC + Exact Endgame | Classical simulation baseline in Benchmark 2 |
-| `magpie-matched` | Compute-Matched Simulation MAGPIE (`8` cands $\times$ `35` iters C PIMC + exact alpha-beta endgame) | On | Native C PIMC + Exact Endgame | Compute-matched baseline queued in `slurm/submit_ablation_suite.sh` |
+| `magpie-matched` | Compute-Matched Simulation MAGPIE (`8` cands $\times$ `35` iters C PIMC + exact alpha-beta endgame) | On | Native C PIMC + Exact Endgame | Compute-matched baseline evaluated in `heldout-matched` (`+1.63` pts) and `ablation-wp-vol` (`-0.30` pts) |
 
 For the full list of presets (`5-frontiers`, `rl-gen1`, `scaled`, `v4-baseline`, `magpie-pat`, `v3-resnet`, `greedy`), run `python cli.py models` or read [docs/reference/MODELS_AND_RESOURCES.md](docs/reference/MODELS_AND_RESOURCES.md).
 
@@ -43,18 +44,18 @@ For the full list of presets (`5-frontiers`, `rl-gen1`, `scaled`, `v4-baseline`,
 
 ## Evaluations & Benchmark Story
 
-1. **Benchmark 1 (`latest` vs `magpie`, 10,000 games / 5,000 pairs)**:
-   Standalone 2-ply BAMS (`latest`) beat 1-ply static MAGPIE by **+7.06 pts/game** ($p = 2.90 \times 10^{-18}$). Benchmark 1 did not log per-phase spreads; an exploratory 40-pair (80-game) probe (`run_20261109_171805`, overall $+13.7$ pts, 95% CI $[-4.7, +32.0]$, $p = 0.1522$) suggested $-4.00 \pm 7.12$ pts in opening/midgame and $+17.67 \pm 7.85$ pts in pre-endgame and endgame play (`phase-10k` queued to measure phases at 5,000 pairs).
-   - Command: `python cli.py tournament --model latest --opponent magpie --games 10000 --duplicate`
-   - Telemetry: [`data/tournaments/run_20261016_155029_V4-Champion_vs_Base-MAGPIE_10000g_dup.json`](data/tournaments/run_20261016_155029_V4-Champion_vs_Base-MAGPIE_10000g_dup.json)
+1. **Benchmark 1 & `phase-10k` (`latest` vs `magpie`, 10,000 games each)**:
+   Standalone 2-ply BAMS (`latest`) beat 1-ply static MAGPIE by **+7.06 pts/game** ($p = 2.90 \times 10^{-18}$) on the original run and by **+5.95 pts/game** ($p = 2.60 \times 10^{-13}$) on the disjoint `phase-10k` sweep. Contrary to the underpowered 40-pair exploratory probe (`run_20261109_171805`, $p = 0.1522$), full phase instrumentation on 5,000 pairs shows `+0.50` in Opening, `+1.33` in Midgame, `-0.33` in Pre-Endgame, and **+4.45 pts/game (75% of the win)** in zero-bag Endgames via exact alpha-beta solving.
+   - Commands: `python cli.py tournament --model latest --opponent magpie --games 10000 --duplicate [--start-seed 400000 --tag phase-10k]`
+   - Telemetry: [`data/tournaments/run_20261016_155029_V4-Champion_vs_Base-MAGPIE_10000g_dup.json`](data/tournaments/run_20261016_155029_V4-Champion_vs_Base-MAGPIE_10000g_dup.json), [`data/tournaments/run_20261208_101343_V4-Champion_vs_Base-MAGPIE_10000g_dup_phase-10k.json`](data/tournaments/run_20261208_101343_V4-Champion_vs_Base-MAGPIE_10000g_dup_phase-10k.json)
 
 2. **Parameter Ceiling Audit (`latest` vs `magpie-tuned`)**:
    When we enabled MAGPIE's native C PIMC rollouts (`6` cands $\times$ `30` iters), `-pat CSW24`, and exact endgame solver (`magpie-tuned`), `magpie-tuned` beat `magpie` by $+63.02$ pts ($t = 4.54$) and beat standalone 2-ply BAMS (`latest`) by **46.48 pts/game** (20% win rate across 20 duplicate pairs, $t = -3.72$, 95% CI $[-72.65, -20.30]$). Python 2-ply lookahead lagged native C rollout depth.
 
-3. **Benchmark 2 (`hybrid-pimc` vs `magpie-tuned`, 9,998 games / 4,999 pairs on The Mill)**:
-   `hybrid-pimc` pairs MAGPIE's native C PIMC rollouts (`8` cands $\times$ `35` iters) and exact endgame solver with win-probability (`w=8.0`), ResNet-18 Cross-Attention Value Net (`w=3.0`), and volatility (`w=0.4`) re-ranking. Evaluated against `magpie-tuned` (`6` cands $\times$ `30` iters) along the `start_seed=1000, seed_stride=31` stream (overlapping Nov 12–14 dev runs on pairs 1–500 and 1–778), `hybrid-pimc` achieved a **53.30% pair match win rate** ($2,652\text{W} - 2,322\text{L} - 25\text{D}$), a **50.18% game-level win rate** ($4,997\text{W} - 4,961\text{L} - 40\text{D}$), and **+4.15 pts/game** ($t = 5.5517$, $p = 2.83 \times 10^{-8}$). Game A ($+20.48$ pts) and Game B ($-12.18$ pts) decompose into $+4.15$ pts/game average margin $\pm 16.33$ pts/game first-mover seat bias. Five disjoint `5,000`-pair sweeps (`heldout-matched`, `ablation-neural`, `ablation-wp-vol`, `ablation-belief`, `phase-10k`; `START_SEED` `200000`–`400000`) are queued in [`slurm/submit_ablation_suite.sh`](slurm/submit_ablation_suite.sh).
-   - Command: `python -u cli.py tournament --model hybrid-pimc --opponent magpie-tuned --games 10000 --duplicate --parallel --workers 24 --resume --tag 10k-hpc --lexicon CSW24`
-   - Telemetry: [`data/tournaments/run_20261115_203000_Hybrid-PIMC_vs_MAGPIE-Tuned_10000g_dup.json`](data/tournaments/run_20261115_203000_Hybrid-PIMC_vs_MAGPIE-Tuned_10000g_dup.json)
+3. **Benchmark 2 (`hybrid-pimc` 8x35 vs `magpie-tuned` 6x30, 9,998 games) & Held-Out Ablations (50,000 games)**:
+   `hybrid-pimc` pairs MAGPIE's native C PIMC rollouts (`8` cands $\times$ `35` iters) and exact endgame solver with win-probability (`w=8.0`), ResNet-18 Cross-Attention Value Net (`w=3.0`), and volatility (`w=0.4`) re-ranking. Against `magpie-tuned` (`6` cands $\times$ `30` iters) on the `start_seed=1000, seed_stride=31` stream (`4,999` pairs), `hybrid-pimc` scored **53.30% pair win rate** ($50.18\%$ game win rate) and **+4.15 pts/game** ($p = 2.83 \times 10^{-8}$). However, across the completed 50,000-game disjoint-seed cluster suite ([`slurm/submit_ablation_suite.sh`](slurm/submit_ablation_suite.sh)), compute-matching to `magpie-matched` (`8x35`, `heldout-matched`) drops the spread by $61\%$ to **+1.63 pts/game** ($51.19\%$ pair WR, $49.63\%$ game WR, $p = 0.0204$), and ablating neural value (`+0.36`, $p = 0.615$) or belief tracking (`+0.04`, $p = 0.960$) yields null results while removing win-prob and volatility drops `hybrid-pimc` to **-0.30 pts/game** ($p = 0.663$).
+   - Command: `bash slurm/submit_ablation_suite.sh`
+   - Telemetry: `data/tournaments/run_2026120*.json` (`phase-10k`, `heldout-matched`, `ablation-neural`, `ablation-wp-vol`, `ablation-belief`)
 
 ---
 
@@ -86,7 +87,7 @@ This sets up `venv`, installs Python dependencies (`torch`, `scipy`, `pandas`, `
 ```bash
 ./venv/bin/pytest tests/ visualizer/tests/ -q
 ```
-Expected: `208 passed, 3 skipped` (if running in a CPU-only or sandboxed environment without Triton cache access, prefix with `CUDA_VISIBLE_DEVICES=""`). See [docs/how_to/TESTING_AND_VERIFICATION_GUIDE.md](docs/how_to/TESTING_AND_VERIFICATION_GUIDE.md) for details.
+Expected: `218 passed, 3 skipped` (if running in a CPU-only or sandboxed environment without Triton cache access, prefix with `CUDA_VISIBLE_DEVICES=""`). See [docs/how_to/TESTING_AND_VERIFICATION_GUIDE.md](docs/how_to/TESTING_AND_VERIFICATION_GUIDE.md) for details.
 
 ### 3. Verify Published Research Benchmarks
 Recompute the paper tables from the saved tournament telemetry:
@@ -181,17 +182,25 @@ graph TD
 > - **Shipped SLURM Logs & Salvage:** All three primary 24-core Benchmark 2 SLURM output logs (`slurm/logs/Mill-2747300.out`, `slurm/logs/Mill-2748707.out`, `slurm/logs/Mill-2750570.out`) are tracked in-repo (distinct from the early failed 32-core bootstrap `slurm/Mill-2744270.out` that failed missing `requirements.txt`). When job `2747300` was interrupted, `scripts/salvage_mill_run.py` reconstructed checkpoint records from `Mill-2747300.out`, which leaves `phase_spreads: {}` on those salvaged rows.
 > - **Partial Seed Determinism:** Passing `--start-seed` / `--seed` (`ScrabbleBag(seed)`) fixes the Python tile bag permutation identically across runs, whereas MAGPIE's internal C `simulate` PRNG is unseeded across independent invocations—so exact PIMC/Hybrid move choices and scores vary for identical bag seeds.
 
-### Exploratory Game-Phase Probe ($N = 40$ Pairs / $80$ Games, `run_20261109_171805`, $p = 0.1522$ Overall)
+### Game-Phase Decomposition ($N = 5,000$ Pairs / $10,000$ Games, `phase-10k`, `run_20261208_101343`)
 
-*(Benchmark 1's 10,000-game run did not log per-phase spreads; a 5,000-pair `phase-10k` run is queued in `slurm/submit_ablation_suite.sh`.)*
-
-| Game Phase | Criteria | Win Rate | Net Spread | Key Dynamics |
+| Game Phase | Criteria | Net Spread / Game | Paired $t$ / $p$ | Observed Mechanism |
 | :--- | :--- | :---: | :---: | :--- |
-| Opening | Turns 1–5 | 38.75% | $-1.89\text{ pts}$ ($\pm 1.93$) | Small negative opening margin in 40-pair probe |
-| Midgame | Turn $>5$, Bag $>14$ | 52.50% | $-2.11\text{ pts}$ ($\pm 6.62$) | High variance in midgame exchange |
-| Pre-Endgame | Bag $1 \le \|b\| \le 14$ | 60.00% | $+7.60\text{ pts}$ ($\pm 5.48$) | Bag parity and pool-hazard adjustments |
-| Endgame | Bag $\|b\| = 0$ | 63.75% | $+10.07\text{ pts}$ ($\pm 5.30$) | Exact alpha-beta minimax solver vs.\ 1-ply static |
-| Compound Late Game | Bag $14 \to 0$ | 61.88% | $+17.67\text{ pts}$ ($\pm 7.85$) | Exploratory pre-endgame + endgame sum |
+| Opening | Turns 1–5 | $+0.50\text{ pts}$ ($\pm 0.43$) | $t=+2.31,\ p=0.0211$ | Small opening lead |
+| Midgame | Turn $>5$, Bag $>14$ | $+1.33\text{ pts}$ ($\pm 1.35$) | $t=+1.93,\ p=0.0537$ | Borderline lookahead difference |
+| Pre-Endgame | Bag $1 \le \|b\| \le 14$ | $-0.33\text{ pts}$ ($\pm 1.01$) | $t=-0.65,\ p=0.518$ | Null pre-endgame heuristic effect |
+| Endgame | Bag $\|b\| = 0$ | **+4.45 pts** ($\pm 0.89$) | $t=+9.77,\ p=2.31\times 10^{-22}$ | Exact alpha-beta solver vs.\ 1-ply static (75% of edge) |
+| **Total All Phases** | All turns | **+5.95 pts** ($\pm 1.59$) | $t=+7.33,\ p=2.60\times 10^{-13}$ | Replaces inconclusive 40-pair exploratory probe |
+
+### Disjoint-Seed Held-Out & Component Ablation Suite ($N = 5,000$ Pairs Each on The Mill)
+
+| Run Tag | Matchup | Pair WR | Game WR | Net Spread / Game | Paired $t$ ($p$) |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| `phase-10k` | `latest` vs. `magpie` | 55.20% | 52.67% | **+5.95 ± 1.59** | $+7.33$ ($2.60\times 10^{-13}$) |
+| `heldout-matched` | `hybrid-pimc` vs. `magpie-matched` ($8\times 35$) | 51.19% | 49.63% | **+1.63 ± 1.38** | $+2.32$ ($0.0204$) |
+| `ablation-neural` | `hybrid-pimc` vs. self (`value_weight=0`) | 50.16% | 50.30% | **+0.36 ± 1.38** | $+0.50$ ($0.6146$) |
+| `ablation-wp-vol` | `hybrid-pimc` (no WP/vol) vs. `magpie-matched` | 49.61% | 48.44% | **-0.30 ± 1.37** | $-0.44$ ($0.6630$) |
+| `ablation-belief` | `latest` vs. self (`use_belief_tracker=false`) | 50.48% | 50.13% | **+0.04 ± 1.60** | $+0.05$ ($0.9602$) |
 
 ---
 
