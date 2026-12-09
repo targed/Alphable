@@ -11,7 +11,7 @@ Supports Scrabble moves (placements, exchanges, passes) across:
 from __future__ import annotations
 import re
 from dataclasses import dataclass
-from typing import Optional, Dict, Any, Tuple
+from typing import Optional, Dict, Any, Tuple, List
 
 
 @dataclass(frozen=True)
@@ -92,6 +92,19 @@ class Move:
         if self.is_exchange:
             return f"ex {self.word}"
         return f"{self.coord_str} {self.word}"
+
+    def to_magpie_addmove_str(self, board: List[List[Optional[str]]]) -> str:
+        """Formats move for MAGPIE `addmoves` using '.' for play-through tiles and lowercase for blanks."""
+        if self.is_pass:
+            return "pass"
+        if self.is_exchange:
+            return f"ex {self.word}"
+        tokens = []
+        for i, ch in enumerate(self.word):
+            r = self.row if self.direction == "Across" else self.row + i
+            c = self.col + i if self.direction == "Across" else self.col
+            tokens.append("." if board[r][c] is not None else ch)
+        return f"{self.coord_str} {''.join(tokens)}"
 
     def to_woogles(self) -> Dict[str, Any]:
         """Formats move for Woogles game protocol."""

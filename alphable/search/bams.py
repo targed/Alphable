@@ -23,6 +23,7 @@ from alphable.engine.game_state import GameState, TW_SQUARES, DW_SQUARES, VOWELS
 from alphable.engine.magpie_bindings import MagpieEngine
 from alphable.models.belief_net import BayesianRackInference, OpponentTracker
 from alphable.models.value_net import V4ValueNetwork
+from alphable.models.v5_value_net import V5ValueNetwork
 from alphable.models.compiled_inference import CompiledValueNetwork
 
 
@@ -47,6 +48,10 @@ class BAMSConfig:
     samples_2ply: int = 12          # Number of opponent rack samples for 2-ply stage
     weight_2ply: float = 0.18       # Weight for 2-ply net exchange score in BAMS score
     hybrid_pimc: bool = False       # Hybrid native C PIMC simulation + Neural Value Network re-ranking
+    v5_hybrid: bool = False         # V5 candidate-expanding PIMC simulation + V5 residual value network
+    prefilter_candidates: int = 24  # Initial static/PAT candidates to score before pre-filtering
+    prefilter_keep: int = 8         # Number of candidates kept for native C PIMC simulation
+    prefilter_weight: float = 12.0  # Weight for V5 pred_delta during candidate pre-filtering
     sim_iterations: int = 25        # Iterations per candidate in native C PIMC simulation (~98k nps)
     use_pat: bool = True            # Positional Adjustment Term candidate generator
     pimc_weight: float = 1.0        # Weight for native PIMC simulated return
@@ -76,7 +81,7 @@ class BAMSSearch:
     def __init__(
         self,
         engine: MagpieEngine,
-        value_net: Optional[Union[V4ValueNetwork, CompiledValueNetwork]] = None,
+        value_net: Optional[Union[V4ValueNetwork, V5ValueNetwork, CompiledValueNetwork]] = None,
         belief_net: Optional[BayesianRackInference] = None,
         config: Optional[BAMSConfig] = None,
     ):
@@ -112,6 +117,15 @@ class BAMSSearch:
     ) -> BAMSSearch:
         """Instantiates BAMSSearch by loading a trained Value Network checkpoint."""
         conf = config or BAMSConfig()
+
+        if getattr(conf, "v5_hybrid", False):
+            model = V5ValueNetwork(board_channels=32, state_dim=64, feature_dim=512, num_heads=8)
+            checkpoint = torch.load(checkpoint_path, map_location=conf.device, weights_only=False)
+            if "model_state_dict" in checkpoint:
+                model.load_state_dict(checkpoint["model_state_dict"], strict=False)
+            else:
+                model.load_state_dict(checkpoint, strict=False)
+            return cls(engine=engine, value_net=model, config=conf)
 
         # Check if a compiled TorchScript model is available alongside checkpoint
         candidates = [
@@ -180,6 +194,9 @@ class BAMSSearch:
         Returns:
             (selected_move, search_metadata)
         """
+        if getattr(self.config, "v5_hybrid", False):
+            return self.select_move_v5_hybrid(game_state, candidates=candidates)
+
         if getattr(self.config, "hybrid_pimc", False):
             return self.select_move_hybrid_pimc(game_state, candidates=candidates)
 
@@ -504,7 +521,7 @@ class BAMSSearch:
             neural_val = 0.0
             if self.value_net is not None:
                 try:
-                    state_after = game_state.apply_move(cand)
+                    state_after = game_state.after_move_self_view(cand)
                     with torch.no_grad():
                         b_tensor = state_after.to_board_tensor().unsqueeze(0).to(self.device)
                         s_vector = state_after.to_state_vector().unsqueeze(0).to(self.device)
@@ -557,6 +574,165 @@ class BAMSSearch:
             "scored_candidates": scored_candidates,
         }
 
+    def select_move_v5_hybrid(
+        self,
+        game_state: GameState,
+        candidates: Optional[List[Move]] = None,
+    ) -> Tuple[Move, Dict[str, Any]]:
+        """
+        Candidate-expanding V5 hybrid search: generates up to `prefilter_candidates`
+        moves, scores them in a batch with V5ValueNetwork on `after_move_self_view`,
+        selects up to `prefilter_keep` moves for native C PIMC simulation, and
+        re-ranks the top simulated contenders.
+        """
+        start_time = time.perf_counter()
+
+        prefilter_candidates = getattr(self.config, "prefilter_candidates", 24)
+        prefilter_keep = getattr(self.config, "prefilter_keep", 8)
+        prefilter_weight = getattr(self.config, "prefilter_weight", 12.0)
+        sim_iterations = getattr(self.config, "sim_iterations", 35)
+        pimc_w = getattr(self.config, "pimc_weight", 1.0)
+        win_w = getattr(self.config, "win_prob_weight", 8.0)
+        val_w = getattr(self.config, "value_weight", 6.0)
+        vol_w = getattr(self.config, "volatility_weight", 0.4)
+
+        if candidates is None:
+            candidates = self.engine.generate_moves(
+                game_state=game_state, max_candidates=prefilter_candidates
+            )
+        else:
+            candidates = list(candidates[:prefilter_candidates])
+
+        if not candidates:
+            return Move.create_pass(), {
+                "method": "fallback_pass",
+                "latency_ms": (time.perf_counter() - start_time) * 1000,
+            }
+
+        if len(candidates) == 1:
+            return candidates[0], {
+                "method": "forced_move",
+                "latency_ms": (time.perf_counter() - start_time) * 1000,
+            }
+
+        if game_state.bag_count == 0 and getattr(self.config, "use_exact_endgame", True):
+            exact_m, exact_meta = self._solve_exact_endgame(game_state, candidates)
+            if exact_m is not None:
+                exact_meta["latency_ms"] = (time.perf_counter() - start_time) * 1000
+                return exact_m, exact_meta
+
+        # Batch-evaluate after_move_self_view(c) via V5ValueNetwork
+        delta_map: Dict[Tuple[str, str], float] = {}
+        if self.value_net is not None and (prefilter_weight != 0.0 or val_w != 0.0):
+            valid_cands: List[Move] = []
+            after_states: List[GameState] = []
+            for c in candidates:
+                try:
+                    after_states.append(game_state.after_move_self_view(c))
+                    valid_cands.append(c)
+                except Exception:
+                    delta_map[(c.coord_str, c.word)] = 0.0
+
+            if after_states:
+                try:
+                    b_tensors = torch.stack([s.to_board_tensor() for s in after_states]).to(self.device)
+                    s_vectors = torch.stack([s.to_state_vector() for s in after_states]).to(self.device)
+                    eq_tensor = torch.tensor(
+                        [float(c.equity) for c in valid_cands],
+                        dtype=torch.float32,
+                        device=self.device,
+                    )
+                    delta_preds, _ = self.value_net.evaluate_batch(b_tensors, s_vectors, eq_tensor)
+                    deltas = delta_preds.reshape(-1).detach().cpu().tolist()
+                    for c, d_val in zip(valid_cands, deltas):
+                        delta_map[(c.coord_str, c.word)] = float(d_val)
+                except Exception:
+                    pass
+
+        # Pre-filter to top `prefilter_keep` candidates
+        if len(candidates) <= prefilter_keep or prefilter_weight == 0.0 or self.value_net is None:
+            selected = list(candidates[:prefilter_keep])
+        else:
+            rest = sorted(
+                candidates[1:],
+                key=lambda c: float(c.equity) + prefilter_weight * delta_map.get((c.coord_str, c.word), 0.0),
+                reverse=True,
+            )
+            selected = [candidates[0]] + rest[: max(0, prefilter_keep - 1)]
+
+        sim_results = self.engine.simulate_selected_candidates(
+            game_state,
+            selected,
+            iterations=sim_iterations,
+        )
+        if not sim_results:
+            return candidates[0], {
+                "method": "pimc_fallback_static",
+                "latency_ms": (time.perf_counter() - start_time) * 1000,
+            }
+
+        top_sim = sim_results[:4]
+        score_diff = game_state.score - game_state.opp_score
+        base_wp = float(np.mean([e["win_prob"] for e in top_sim]))
+
+        use_vol = getattr(self.config, "use_volatility_control", True)
+        cand_vols: List[float] = []
+        for entry in top_sim:
+            cand = entry["move"]
+            if not use_vol:
+                cand_vols.append(0.0)
+                continue
+            try:
+                state_after = game_state.apply_move(cand)
+                resulting_board = state_after.board if cand.is_placement else game_state.board
+            except Exception:
+                resulting_board = game_state.board
+            cand_vols.append(self.compute_board_volatility(resulting_board))
+
+        base_vol = float(np.mean(cand_vols)) if cand_vols else 0.0
+        clamped_ratio = max(-2.0, min(2.0, float(score_diff) / 40.0))
+        lambda_vol = -0.15 * clamped_ratio
+
+        cand_deltas = [delta_map.get((e["move"].coord_str, e["move"].word), 0.0) for e in top_sim]
+        base_delta = float(np.mean(cand_deltas)) if cand_deltas else 0.0
+
+        scored_candidates = []
+        for i, entry in enumerate(top_sim):
+            cand = entry["move"]
+            sim_equity = entry["sim_equity"]
+            win_prob = entry["win_prob"]
+            pred_delta = cand_deltas[i]
+            volatility = cand_vols[i]
+
+            rel_wp = win_prob - base_wp
+            rel_delta = pred_delta - base_delta
+            rel_vol = volatility - base_vol
+            vol_adj = lambda_vol * vol_w * rel_vol
+            composite_score = (sim_equity * pimc_w) + (rel_wp * win_w) + (rel_delta * val_w) + vol_adj
+
+            scored_candidates.append({
+                "candidate": cand,
+                "composite_score": composite_score,
+                "sim_equity": sim_equity,
+                "win_prob": win_prob,
+                "pred_delta": pred_delta,
+                "volatility": volatility,
+            })
+
+        best = max(scored_candidates, key=lambda x: x["composite_score"])
+        latency_ms = (time.perf_counter() - start_time) * 1000
+
+        return best["candidate"], {
+            "method": "v5_hybrid",
+            "latency_ms": latency_ms,
+            "composite_score": best["composite_score"],
+            "sim_equity": best["sim_equity"],
+            "win_prob": best["win_prob"],
+            "pred_delta": best["pred_delta"],
+            "volatility": best["volatility"],
+            "scored_candidates": scored_candidates,
+        }
+
     def _solve_exact_endgame(
         self,
         game_state: GameState,
@@ -568,8 +744,7 @@ class BAMSSearch:
         """
         try:
             cgp_str = game_state.to_cgp()
-            self.engine.set_cgp(cgp_str)
-            raw_output = self.engine.run_command("endgame")
+            raw_output = self.engine.solve_endgame(cgp=cgp_str, movegen_limit=5_000_000)
             lines = [l.strip() for l in raw_output.splitlines() if l.strip()]
 
             header_idx = -1

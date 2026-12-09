@@ -123,7 +123,7 @@ class GameState:
 
         return counts
 
-    def to_cgp(self) -> str:
+    def to_cgp(self, include_opp_rack: bool = True) -> str:
         """
         Encodes the state into standard Compact Game Position (CGP) format:
         <board_fen> <rack1>/<rack2> <score1>/<score2> <scoreless_turns> -lex <lexicon>
@@ -149,7 +149,7 @@ class GameState:
 
         board_cgp = "/".join(row_strs)
         rack1_str = "".join(self.rack)
-        rack2_str = "".join(self.opp_rack)
+        rack2_str = "".join(self.opp_rack) if include_opp_rack else ""
         racks_cgp = f"{rack1_str}/{rack2_str}"
         scores_cgp = f"{self.score}/{self.opp_score}"
 
@@ -329,10 +329,10 @@ class GameState:
 
         return torch.from_numpy(vec)
 
-    def apply_move(self, move: Move, drawn_tiles: Optional[List[str]] = None) -> GameState:
-        """
-        Returns a new GameState with move applied and next player on turn.
-        """
+    def _apply_move_core(
+        self, move: Move
+    ) -> Tuple[List[List[Optional[str]]], int, int, List[str]]:
+        """Applies move to a copy of the board and returns (board, score, scoreless_turns, remaining_rack)."""
         new_board = [row[:] for row in self.board]
         new_score = self.score
         new_scoreless = self.scoreless_turns
@@ -342,7 +342,6 @@ class GameState:
             new_scoreless += 1
         elif move.is_exchange:
             new_scoreless += 1
-            # Deduct exchanged letters from rack
             for tile in move.word:
                 if tile in remaining_rack:
                     remaining_rack.remove(tile)
@@ -350,30 +349,44 @@ class GameState:
             new_scoreless = 0
             new_score += move.score
 
-            # Place tiles on board and remove played tiles from rack
-            r = move.row
-            c = move.col
-            dir_str = move.direction
-            tiles_to_place = move.word
-
-            curr_r = r
-            curr_c = c
-            for ch in tiles_to_place:
-                # If board cell is empty, place tile
+            curr_r, curr_c = move.row, move.col
+            for ch in move.word:
                 if new_board[curr_r][curr_c] is None:
                     new_board[curr_r][curr_c] = ch
-                    # Deduct from rack
-                    if ch.islower():
-                        if '?' in remaining_rack:
-                            remaining_rack.remove('?')
-                    else:
-                        if ch.upper() in remaining_rack:
-                            remaining_rack.remove(ch.upper())
+                    target = "?" if ch.islower() else ch.upper()
+                    if target in remaining_rack:
+                        remaining_rack.remove(target)
 
-                if dir_str == "Across":
+                if move.direction == "Across":
                     curr_c += 1
                 else:
                     curr_r += 1
+
+        return new_board, new_score, new_scoreless, remaining_rack
+
+    def after_move_self_view(self, move: Move) -> GameState:
+        """
+        Returns a new GameState after `move` from OUR perspective (no player swap,
+        opp_rack hidden as []), suitable for post-move value network evaluation.
+        """
+        new_board, new_score, new_scoreless, remaining_rack = self._apply_move_core(move)
+        rack_after = list(move.leave) if move.leave else remaining_rack
+        return GameState(
+            board=new_board,
+            rack=rack_after,
+            opp_rack=[],
+            score=new_score,
+            opp_score=self.opp_score,
+            scoreless_turns=new_scoreless,
+            bag_count=self.bag_count,
+            lexicon=self.lexicon,
+        )
+
+    def apply_move(self, move: Move, drawn_tiles: Optional[List[str]] = None) -> GameState:
+        """
+        Returns a new GameState with move applied and next player on turn.
+        """
+        new_board, new_score, new_scoreless, remaining_rack = self._apply_move_core(move)
 
         # Add newly drawn tiles if provided
         if drawn_tiles:

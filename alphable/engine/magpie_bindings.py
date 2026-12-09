@@ -266,7 +266,7 @@ class MagpieEngine:
             self.run_command(f"set -numplays {max_candidates} -maxnumdplays {max_candidates}")
             self._current_numplays = max_candidates
         if game_state is not None:
-            self.set_cgp(game_state.to_cgp())
+            self.set_cgp(game_state.to_cgp(include_opp_rack=(game_state.bag_count == 0)))
         elif cgp is not None:
             self.set_cgp(cgp)
 
@@ -300,11 +300,17 @@ class MagpieEngine:
         replies = self.generate_moves(game_state=opp_state)
         return replies[0] if replies else None
 
-    def solve_endgame(self, cgp: Optional[str] = None) -> str:
-        """Solves the endgame using MAGPIE's exact alpha-beta solver."""
+    def solve_endgame(self, cgp: Optional[str] = None, movegen_limit: int = 5_000_000) -> str:
+        """Solves the endgame using MAGPIE's exact alpha-beta solver with a bounded work limit."""
         if cgp is not None:
             self.set_cgp(cgp)
-        return self.run_command("endgame")
+        if movegen_limit and movegen_limit > 0:
+            self.run_command(f"set -movegenlimit {int(movegen_limit)}")
+        try:
+            return self.run_command("endgame")
+        finally:
+            if movegen_limit and movegen_limit > 0:
+                self.run_command("set -movegenlimit 0")
 
     def simulate(self, iterations: int = 50) -> str:
         """Runs Monte Carlo simulation lookahead over generated candidates."""
@@ -339,7 +345,8 @@ class MagpieEngine:
             }, ...]
         """
         if game_state is not None:
-            self.set_cgp(game_state.to_cgp())
+            include_opp = (game_state.bag_count == 0)
+            self.set_cgp(game_state.to_cgp(include_opp_rack=include_opp))
             if candidate_moves is None:
                 candidate_moves = self.generate_moves(max_candidates=15)
             else:
@@ -352,11 +359,65 @@ class MagpieEngine:
 
         # Configure iterations and run native simulation
         self.run_command(f"set -iterations {iterations}")
+        sim_cmd = "simulate -" if (game_state is None or game_state.bag_count > 0) else "simulate"
         try:
-            raw_output = self.run_command("simulate")
+            raw_output = self.run_command(sim_cmd)
         except Exception:
             return []
 
+        return self._parse_sim_output(raw_output, candidate_moves)
+
+    def simulate_selected_candidates(
+        self,
+        game_state: GameState,
+        selected_moves: List[Move],
+        iterations: int = 35,
+    ) -> List[Dict[str, Any]]:
+        """
+        Runs native C Monte Carlo simulation rollouts on a custom subset of moves
+        by seeding MAGPIE with top1 via `generate` and appending remaining moves via `addmoves`.
+        """
+        if not selected_moves:
+            return []
+
+        include_opp = (game_state.bag_count == 0)
+        self.set_cgp(game_state.to_cgp(include_opp_rack=include_opp))
+        self.run_command("set -numplays 1 -maxnumdplays 1")
+        self._current_numplays = 1
+        top1_output = self.run_command("generate")
+
+        top1: Optional[Move] = None
+        for line in top1_output.splitlines():
+            m = Move.from_ucgi_line(line)
+            if m is not None:
+                top1 = m
+                break
+
+        candidate_moves = list(selected_moves)
+        top1_key = (top1.coord_str, top1.word) if top1 is not None else None
+        if top1 is not None and top1_key not in {(m.coord_str, m.word) for m in candidate_moves}:
+            candidate_moves.append(top1)
+
+        for m in selected_moves:
+            if top1_key is None or (m.coord_str, m.word) != top1_key:
+                self.run_command(f"addmoves {m.to_magpie_addmove_str(game_state.board)}")
+
+        max_dplays = max(10, len(selected_moves) + 2)
+        self.run_command(f"set -iterations {iterations} -maxnumdplays {max_dplays}")
+        sim_cmd = "simulate -" if game_state.bag_count > 0 else "simulate"
+        try:
+            raw_output = self.run_command(sim_cmd)
+        except Exception:
+            return []
+
+        return self._parse_sim_output(raw_output, candidate_moves)
+
+    def _parse_sim_output(
+        self,
+        raw_output: str,
+        candidate_moves: List[Move],
+    ) -> List[Dict[str, Any]]:
+        """Parses MAGPIE `simulate` output lines and matches them to `candidate_moves`."""
         results: List[Dict[str, Any]] = []
         for line in raw_output.splitlines():
             line = line.strip()

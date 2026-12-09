@@ -122,6 +122,7 @@ def _reset_opp_tracker(policy: Callable[[GameState], Tuple[Move, Dict[str, Any]]
 def _notify_opponent_move(
     observer_policy: Callable[[GameState], Tuple[Move, Dict[str, Any]]],
     opp_move: Move,
+    state_before_public: Optional[GameState] = None,
 ) -> None:
     """Forwards opponent's played move to non-hybrid BAMS belief tracker."""
     owner = getattr(observer_policy, "__self__", None)
@@ -130,7 +131,7 @@ def _notify_opponent_move(
         and hasattr(owner, "record_opponent_move")
         and not getattr(getattr(owner, "config", None), "hybrid_pimc", False)
     ):
-        owner.record_opponent_move(opp_move, state_before=None)
+        owner.record_opponent_move(opp_move, state_before=state_before_public)
 
 
 def _invoke_policy(
@@ -212,7 +213,7 @@ class GameSimulator:
             state_p1 = GameState(
                 board=board,
                 rack=p1_rack,
-                opp_rack=p2_rack,
+                opp_rack=list(p2_rack) if bag.count == 0 else [],
                 score=p1_score,
                 opp_score=p2_score,
                 scoreless_turns=scoreless_turns,
@@ -222,7 +223,17 @@ class GameSimulator:
 
             move_p1, fb_p1 = _invoke_policy(p1_policy, state_p1, p1_latencies_ms)
             p1_endgame_fallbacks += fb_p1
-            _notify_opponent_move(p2_policy, move_p1)
+            state_p1_public = GameState(
+                board=board,
+                rack=list(p2_rack),
+                opp_rack=[],
+                score=p2_score,
+                opp_score=p1_score,
+                scoreless_turns=scoreless_turns,
+                bag_count=bag.count,
+                lexicon=self.lexicon,
+            )
+            _notify_opponent_move(p2_policy, move_p1, state_before_public=state_p1_public)
 
             if move_p1.is_placement:
                 try:
@@ -294,7 +305,7 @@ class GameSimulator:
             state_p2 = GameState(
                 board=board,
                 rack=p2_rack,
-                opp_rack=p1_rack,
+                opp_rack=list(p1_rack) if bag.count == 0 else [],
                 score=p2_score,
                 opp_score=p1_score,
                 scoreless_turns=scoreless_turns,
@@ -304,7 +315,17 @@ class GameSimulator:
 
             move_p2, fb_p2 = _invoke_policy(p2_policy, state_p2, p2_latencies_ms)
             p2_endgame_fallbacks += fb_p2
-            _notify_opponent_move(p1_policy, move_p2)
+            state_p2_public = GameState(
+                board=board,
+                rack=list(p1_rack),
+                opp_rack=[],
+                score=p1_score,
+                opp_score=p2_score,
+                scoreless_turns=scoreless_turns,
+                bag_count=bag.count,
+                lexicon=self.lexicon,
+            )
+            _notify_opponent_move(p1_policy, move_p2, state_before_public=state_p2_public)
 
             if move_p2.is_placement:
                 try:

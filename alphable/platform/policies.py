@@ -231,6 +231,26 @@ MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
             "use_exact_endgame": True,
         },
     },
+    "v5-hybrid": {
+        "name": "Alphable V5 Hybrid PIMC (Residual Value + Native Simulation)",
+        "short_name": "V5-Hybrid",
+        "checkpoint_file": "v5_value_net_best.pt",
+        "description": "Candidate-expanding 24->8 PIMC rollouts + V5 residual value & win-prob network re-ranking",
+        "verified_wr": "V5 Candidate-Expanding Hybrid Search",
+        "status": "🚀 V5 CANDIDATE-EXPANDING HYBRID",
+        "config": {
+            "v5_hybrid": True,
+            "sim_iterations": 35,
+            "prefilter_candidates": 24,
+            "prefilter_keep": 8,
+            "prefilter_weight": 12.0,
+            "win_prob_weight": 8.0,
+            "value_weight": 6.0,
+            "use_volatility_control": True,
+            "volatility_weight": 0.4,
+            "use_exact_endgame": True,
+        },
+    },
 }
 
 PRESET_ALIASES: Dict[str, str] = {
@@ -285,12 +305,16 @@ def _make_tuned_magpie_policy(
 
     def _policy(state: GameState) -> Tuple[Move, Dict[str, Any]]:
         endgame_fallback = False
+        include_opp = (state.bag_count == 0)
         # Exact alpha-beta minimax endgame solving when bag is empty
         if state.bag_count == 0 and len(state.opp_rack) > 0:
-            cands = engine.generate_moves(game_state=state, max_candidates=20)
+            cands = engine.generate_moves(
+                cgp=state.to_cgp(include_opp_rack=include_opp),
+                max_candidates=100,
+            )
             if cands:
                 try:
-                    engine.set_cgp(state.to_cgp())
+                    engine.set_cgp(state.to_cgp(include_opp_rack=include_opp))
                     raw_eg = engine.solve_endgame()
                     for line in raw_eg.splitlines():
                         line = line.strip()
@@ -307,14 +331,21 @@ def _make_tuned_magpie_policy(
                     endgame_fallback = True
 
         # Midgame / Pre-endgame: generate PAT-ranked candidates and simulate
-        cands = engine.generate_moves(game_state=state, max_candidates=max_cands)
+        cands = engine.generate_moves(
+            cgp=state.to_cgp(include_opp_rack=include_opp),
+            max_candidates=max_cands,
+        )
         if not cands:
             return Move.create_pass(), {"method": "pass", "endgame_fallback": endgame_fallback}
         if len(cands) == 1:
             return cands[0], {"method": "magpie_single_candidate", "endgame_fallback": endgame_fallback}
 
         try:
-            out_sim = engine.simulate(iterations=sim_iters)
+            if state.bag_count > 0:
+                engine.run_command(f"set -iterations {sim_iters}")
+                out_sim = engine.run_command("simulate -")
+            else:
+                out_sim = engine.simulate(iterations=sim_iters)
             for line in out_sim.splitlines():
                 line = line.strip()
                 if not line or ":" not in line:
@@ -483,7 +514,7 @@ def build_policy(
 
     # 5. Alphable V4 BAMS Model (Preset or Custom Checkpoint)
     canonical_key, info = resolve_preset(norm)
-    if canonical_key in ("v4-pat", "hybrid-pimc") or norm in ("v4-pat", "champion-pat", "latest-pat", "hybrid-pimc", "hybrid", "pimc"):
+    if canonical_key in ("v4-pat", "hybrid-pimc", "v5-hybrid") or norm in ("v4-pat", "champion-pat", "latest-pat", "hybrid-pimc", "hybrid", "pimc", "v5-hybrid"):
         engine.set_pat(lexicon)
     else:
         engine.set_pat(None)
@@ -507,10 +538,18 @@ def build_policy(
         if ckpt_file:
             ckpt_path = os.path.join(CHECKPOINTS_DIR, ckpt_file)
 
-    if not ckpt_path or not os.path.exists(ckpt_path):
-        raise FileNotFoundError(f"Checkpoint file not found: {ckpt_path}")
+    if (
+        canonical_key == "v5-hybrid"
+        and (not ckpt_path or not os.path.exists(ckpt_path))
+        and cfg_kwargs.get("value_weight", 0.0) == 0.0
+        and cfg_kwargs.get("prefilter_weight", 0.0) == 0.0
+    ):
+        bams = BAMSSearch(engine=engine, value_net=None, config=conf)
+    else:
+        if not ckpt_path or not os.path.exists(ckpt_path):
+            raise FileNotFoundError(f"Checkpoint file not found: {ckpt_path}")
 
-    bams = BAMSSearch.from_checkpoint(engine, ckpt_path, config=conf)
+        bams = BAMSSearch.from_checkpoint(engine, ckpt_path, config=conf)
     display_name = f"{info['name']} ({os.path.basename(ckpt_path)})" if model_path else info["name"]
     short_name = info.get("short_name", canonical_key)
     if model_path:
