@@ -47,7 +47,7 @@ echo "✓ Found compatible Python: $PYTHON_BIN ($($PYTHON_BIN --version))"
 echo ""
 echo "==> Step 2: Setting Up Virtual Environment..."
 
-VENV_DIR="$SCRIPT_DIR/venv"
+VENV_DIR="${VENV_DIR:-$SCRIPT_DIR/venv}"
 if [ ! -d "$VENV_DIR" ]; then
     echo "Creating virtual environment at $VENV_DIR..."
     "$PYTHON_BIN" -m venv "$VENV_DIR"
@@ -66,8 +66,36 @@ VENV_PYTHON="$VENV_DIR/bin/python"
 # ------------------------------------------------------------------------------
 echo ""
 echo "==> Step 3: Installing Python Dependencies..."
-"$VENV_PYTHON" -m pip install --upgrade pip setuptools wheel --quiet
-"$VENV_PYTHON" -m pip install -r "$SCRIPT_DIR/requirements.txt" --quiet
+
+"$VENV_PYTHON" -m pip install --upgrade pip setuptools wheel
+
+# Insatll Alphable and its development dependencies
+
+# Select the appropriate PyTorch distribution
+TORCH_BACKEND="${TORCH_BACKEND:-cpu}"
+
+if [ "$(uname -s)" = "Darwin" ]; then
+    echo "Installing PyTorch for macOS..."
+    "$VENV_PYTHON" -m pip install torch torchvision
+
+elif [ "$TORCH_BACKEND" = "cpu" ]; then
+    echo "Installing CPU-only PyTorch..."
+    "$VENV_PYTHON" -m pip install torch torchvision \
+        --index-url https://download.pytorch.org/whl/cpu
+
+elif [ "$TORCH_BACKEND" = "cuda" ]; then
+    echo "Installing CUDA-enabled PyTorch..."
+    "$VENV_PYTHON" -m pip install torch torchvision
+
+else
+    echo "ERROR: Invalid TORCH_BACKEND: $TORCH_BACKEND"
+    exit 1
+fi
+
+
+
+"$VENV_PYTHON" -m pip install -e "${SCRIPT_DIR}[dev]"
+
 echo "✓ Python dependencies installed successfully."
 
 # ------------------------------------------------------------------------------
@@ -77,20 +105,70 @@ echo ""
 echo "==> Step 4: Checking MAGPIE C Engine Shared Library..."
 
 MAGPIE_DIR="$SCRIPT_DIR/vendor/magpie"
-SO_FILE="$MAGPIE_DIR/bin/libmagpie.so"
-DYLIB_FILE="$MAGPIE_DIR/bin/libmagpie.dylib"
 
-if [ -d "$MAGPIE_DIR" ]; then
-    "$PYTHON_BIN" "$SCRIPT_DIR/scripts/patch_magpie_cluster.py"
+#Determine the correct shared library for the OS
+case "$(uname -s)" in
+	Linux)
+	    LIB_FILE="$MAGPIE_DIR/bin/libmagpie.so"
+	    ;;
+	Darwin)
+	    LIB_FILE="$MAGPIE_DIR/bin/libmagpie.dylib"
+	    ;;
+	*)
 
-    if [ ! -f "$SO_FILE" ] && [ ! -f "$DYLIB_FILE" ]; then
+	echo "ERROR: Unsupported opertating system."
+	exit 1
+	;;
+
+esac
+
+# Verify MAGPIE directory
+if [ ! -d "$MAGPIE_DIR" ]; then
+	echo "ERROR: MAGPIE source directory not found."
+	echo "Expected location: $MAGPIE_DIR"
+	exit 1
+fi
+
+
+# Verify required native build tools
+for tools in make "${CC:-gcc}"; do
+	if ! command -v "$tool" >/dev/null 2>&1; then
+		echo "ERROR: Required build tool '$tool' is missing."
+		exit 1
+	fi
+done
+
+
+
+ "$PYTHON_BIN" "$SCRIPT_DIR/scripts/patch_magpie_cluster.py"
+
+    if [ ! -f "$LIB_FILE" ] || ! "$VENV_PYTHON" - c \
+	'import ctypes, sys; ctypes.CDLL(sys.argv[1])' \
+	"$LIB_FILE" >/dev/null 2>&1; then
+
         echo "Building native MAGPIE shared library ('make libmagpie')..."
-        make -C "$MAGPIE_DIR" CC="${CC:-gcc}" libmagpie
+        
+
+	BUILD_PLATFORM="$(uname -s)-$(uname -m)"
+
+	make -C "$MAGPIE_DIR" \
+		CC="${CC:-gcc}" \
+		OBJ_ROOT="obj/$BUILD_PLATFORM" \
+		-B libmagpie	
+
+	# Verify the newly compiled library
+	if ! "$VENV)_PYTHON" -c \
+		'import ctypes, sys; ctypes.CDLL(sys.argv[1])' \
+		"$LIB_FILE"; then
+		
+		echo "ERROR: MAGPIE shared library failed to load."
+		exit 1
+	fi
+
         echo "✓ Compiled native MAGPIE shared library."
     else
         echo "✓ MAGPIE shared library is already compiled."
     fi
-fi
 
 # ------------------------------------------------------------------------------
 # 5. Checkpoints Verification

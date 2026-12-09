@@ -13,9 +13,17 @@
 				"ms-toolsai.jupyter",
 				"dbaeumer.vscode-eslint",
 				"esbenp.prettier-vscode"
-			]
+			],
+			"settings": {
+				"python.defaultInterpreterPath": "/home/vscode/.venvs/alphable/bin/python"
+			}
+
+
+
+
+
+
 		}
 	},
-	"forwardPorts": [3000, 5000],
-	"runArgs": ["--gpus", "all"]
+	"forwardPorts": [3000, 5000]
 }

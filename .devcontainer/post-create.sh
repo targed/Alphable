@@ -3,19 +3,22 @@ set -e
 
 echo "Starting post-create setup..."
 
-cd /workspaces/Alphable/Alphable_V2
+# Locate the repo root dynamically
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 
-# activate the virtual environment
-source ./venv/bin/activate
 
-# Update pip
-pip install --upgrade pip
+cd "$PROJECT_ROOT"
 
-# Install Python dependencies
-if [ -f "requirements.txt" ]; then
-    echo "Installing Python dependencies..."
-    pip install -r requirements.txt
-fi
+
+# Run the centralized Alphable insallation script
+echo "Installing Alphable..."
+export VENV_DIR="$HOME/.venvs/alphable"
+
+bash "$PROJECT_ROOT/install.sh"
+
+# Activate the container's Python environment
+source "$VENV_DIR/bin/activate"
 
 # Install Node.js dependencies for Visualizer Frontend
 if [ -d "visualizer/frontend" ]; then
@@ -25,10 +28,5 @@ if [ -d "visualizer/frontend" ]; then
     cd ../..
 fi
 
-# Build Cython extensions
-if [ -f "setup.py" ]; then
-    echo "Building Cython extensions..."
-    python setup.py build_ext --inplace
-fi
 
 echo "Post-create setup complete!"
