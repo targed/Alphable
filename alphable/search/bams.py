@@ -649,6 +649,22 @@ class BAMSSearch:
                 except Exception:
                     pass
 
+        if sim_iterations <= 0:
+            if self.value_net is None or prefilter_weight == 0.0:
+                best_direct = candidates[0]
+            else:
+                best_direct = max(
+                    candidates,
+                    key=lambda c: float(c.equity) + prefilter_weight * delta_map.get((c.coord_str, c.word), 0.0),
+                )
+            d_val = delta_map.get((best_direct.coord_str, best_direct.word), 0.0)
+            return best_direct, {
+                "method": "v5_direct",
+                "latency_ms": (time.perf_counter() - start_time) * 1000,
+                "pred_delta": d_val,
+                "composite_score": float(best_direct.equity) + prefilter_weight * d_val,
+            }
+
         # Pre-filter to top `prefilter_keep` candidates
         if len(candidates) <= prefilter_keep or prefilter_weight == 0.0 or self.value_net is None:
             selected = list(candidates[:prefilter_keep])

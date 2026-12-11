@@ -233,6 +233,7 @@ v4_value_net_best_full_training.pt
 /vendor/
 /.agents/
 /.superpowers/
+/data/pimc_v5/
 # Slurm & runtime logs
 Mill-*.out
 Mill-*.err

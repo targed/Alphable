@@ -309,3 +309,30 @@ These five controlled tournaments establish four empirical facts that substantia
     \item \textbf{Win-probability and volatility explain the remaining margin (\texttt{ablation-wp-vol}):} Disabling \texttt{win\_prob\_weight} and \texttt{use\_volatility\_control} while leaving \texttt{value\_weight=3.0} active drops Hybrid PIMC against \texttt{magpie-matched} to $-0.30 \pm 1.37$ points per game ($49.61\%$ pair win rate, $48.44\%$ game win rate, $t = -0.44$, $p = 0.6630$). Combined with \texttt{ablation-neural}, this indicates that any remaining $+1.6$-point edge over static-equity sorting in C PIMC comes from combining simulated win probability ($w = 8.0$) and board-volatility re-ranking rather than from the ResNet-18 value network.
     \item \textbf{Rule-based rack tracking adds zero strength (\texttt{ablation-belief}):} Disabling \texttt{OpponentTracker} in 2-ply \bams\ (\texttt{latest}) yields $50.48\%$ pair win rate ($+0.04 \pm 1.60$ points per game, $457.80$ vs.\ $457.80$ pts/game, $2.31$ vs.\ $2.31$ bingos/game, $t = +0.05$, $p = 0.9602$). Under tournament evaluation constraints (\texttt{state\_before=None}), pass/exchange/low-score power-tile decays produced no measurable score or win-rate gain.
 \end{enumerate}
+
+\subsection{Follow-Up: Perspective-Fixed Residual Value Learning (V5)}
+\label{sec:v5_followup}
+
+To test whether fixing the post-move perspective bug and training directly on PIMC simulation residuals would unlock neural playing strength, we implemented a V5 pipeline (\texttt{V5ValueNetwork}). We corrected \texttt{GameState} evaluation to use an explicit post-move self-perspective (\texttt{after\_move\_self\_view}), removed hidden-rack leakage during evaluation, and generated a streaming dataset of 2,500 self-play games ($\sim 1.18\text{M}$ candidate-move samples) annotated with 200-iteration PIMC rollout deltas ($\text{sim\_equity} - \text{static\_equity}$) and win probabilities. Training for 25 epochs on an RTX~5070~Ti produced a best validation checkpoint at Epoch~6 ($\text{val\_loss} = 0.25366$). On the held-out Gate~2 test split, the network achieved a residual correlation of $r = 0.5923$ and win-probability Brier score of $0.0027$, though top-8 PIMC candidate recall improved by only $+0.23\%$ over static sorting ($97.50\%$ to $97.74\%$).
+
+We evaluated V5 across four $1,000$-game ($500$-pair) duplicate screening tournaments (Table~\ref{tab:v5_screening}): candidate-expanding PIMC prefiltering ($24 \to 8 \times 35$ and $24 \to 4 \times 70$) against \texttt{magpie-matched}, a neural-on vs.\ neural-off ablation at $24 \to 4 \times 70$, and a zero-rollout 1-ply check (\texttt{v5-direct}) against 1-ply \texttt{magpie-pat}.
+
+\begin{table}[htbp]
+\centering
+\caption{V5 perspective-fixed residual network screening tournaments ($500$ duplicate pairs / $1,000$ games per sweep, CSW24).}
+\label{tab:v5_screening}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llccccl@{}}
+\toprule
+\textbf{Run Tag} & \textbf{Matchup} & \textbf{Pair W--L--D} & \textbf{Pair WR} & \textbf{Spread / Game} & \textbf{$t$-stat} & \textbf{$p$-value} \\
+\midrule
+\texttt{v5-screen-matched} & \texttt{v5-hybrid} ($24{\to}8{\times}35$) vs.\ \texttt{magpie-matched} & $252\text{--}245\text{--}3$ & $50.7\%$ & $+2.1 \pm 5.0$ & $+0.81$ & $0.4181$ \\
+\texttt{v5-4x70-screen} & \texttt{v5-hybrid} ($24{\to}4{\times}70$) vs.\ \texttt{magpie-matched} & $245\text{--}251\text{--}4$ & $49.4\%$ & $+3.1 \pm 4.9$ & $+1.25$ & $0.2101$ \\
+\texttt{v5-4x70-ablation} & \texttt{v5-hybrid} ($24{\to}4{\times}70$) NN on vs.\ NN off & $257\text{--}233\text{--}10$ & $52.4\%$ & $+0.7 \pm 4.7$ & $+0.28$ & $0.7798$ \\
+\texttt{v5-direct-vs-pat} & \texttt{v5-direct} (0 rollouts) vs.\ \texttt{magpie-pat} & $175\text{--}171\text{--}154$ & $50.4\%$ & $-0.1 \pm 2.3$ & $-0.12$ & $0.9050$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+None of the four V5 configurations produced a statistically significant edge ($p \in [0.2101, 0.9050]$). Even in \texttt{v5-direct-vs-pat} ($0.21\text{ s/game}$, $0$ rollouts, $0$ endgame fallbacks), where the network's scaled residual ($\text{std}(25 \cdot \hat{\Delta}) = 64.08\text{ pts}$ on test samples) diverged from \texttt{PAT} in $346$ of $500$ pairs, the overrides split evenly at $175\text{W}\text{--}171\text{L}$ ($500\text{W}\text{--}499\text{L}\text{--}1\text{D}$ at the game level, $-0.1\text{ pts/game}$). Because \magpie's \texttt{KLV2} leave tables and \texttt{PAT} already capture $97.50\%$ of top-8 PIMC candidates, single-step neural residual corrections fail to add net playing strength in practice.

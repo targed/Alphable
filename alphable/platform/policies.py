@@ -251,6 +251,22 @@ MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
             "use_exact_endgame": True,
         },
     },
+    "v5-direct": {
+        "name": "Alphable V5 Direct 1-Ply Neural + PAT (0 Rollouts)",
+        "short_name": "V5-Direct",
+        "checkpoint_file": "v5_value_net_best.pt",
+        "description": "1-ply PAT static equity + V5 neural residual correction (0 PIMC rollouts, no exact endgame)",
+        "verified_wr": "V5 Direct 1-Ply Evaluator",
+        "status": "⚡ V5 DIRECT 1-PLY NEURAL",
+        "config": {
+            "v5_hybrid": True,
+            "sim_iterations": 0,
+            "prefilter_candidates": 24,
+            "prefilter_weight": 25.0,
+            "use_volatility_control": False,
+            "use_exact_endgame": False,
+        },
+    },
 }
 
 PRESET_ALIASES: Dict[str, str] = {
@@ -514,7 +530,7 @@ def build_policy(
 
     # 5. Alphable V4 BAMS Model (Preset or Custom Checkpoint)
     canonical_key, info = resolve_preset(norm)
-    if canonical_key in ("v4-pat", "hybrid-pimc", "v5-hybrid") or norm in ("v4-pat", "champion-pat", "latest-pat", "hybrid-pimc", "hybrid", "pimc", "v5-hybrid"):
+    if canonical_key in ("v4-pat", "hybrid-pimc", "v5-hybrid", "v5-direct") or norm in ("v4-pat", "champion-pat", "latest-pat", "hybrid-pimc", "hybrid", "pimc", "v5-hybrid", "v5-direct"):
         engine.set_pat(lexicon)
     else:
         engine.set_pat(None)

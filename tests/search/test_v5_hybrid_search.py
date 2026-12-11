@@ -89,3 +89,30 @@ def test_v5_hybrid_search_prefilter_and_opp_rack_invariance():
     assert abs(meta_a["pred_delta"] - meta_b["pred_delta"]) < 1e-6
     assert move_a is not None and move_b is not None
     assert (move_a.coord_str, move_a.word) == (move_b.coord_str, move_b.word)
+
+
+def test_v5_direct_skips_rollouts_and_returns_direct_method():
+    key, _ = resolve_preset("v5-direct")
+    assert key == "v5-direct"
+    eng = MagpieEngine(lexicon="CSW24")
+    try:
+        net = V5ValueNetwork()
+        net.eval()
+        cfg = BAMSConfig(
+            v5_hybrid=True,
+            sim_iterations=0,
+            prefilter_candidates=12,
+            prefilter_weight=25.0,
+            use_exact_endgame=False,
+            device="cpu",
+        )
+        search = BAMSSearch(eng, value_net=net, config=cfg)
+        state = _sample_midgame_state()
+        with patch.object(eng, "simulate_selected_candidates", side_effect=AssertionError("should not simulate")):
+            move, meta = search.select_move(state)
+    finally:
+        eng.close()
+
+    assert move is not None
+    assert meta["method"] == "v5_direct"
+    assert "pred_delta" in meta
